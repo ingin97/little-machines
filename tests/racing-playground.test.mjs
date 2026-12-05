@@ -15,7 +15,7 @@ import { boundary, createWorld, spawn } from "../app/racing/world.ts";
 
 await RAPIER.init();
 
-function playground(t) {
+function playground(t, christmas = false) {
   const engine = new NullEngine();
   const scene = new Scene(engine);
   const sun = new DirectionalLight("sun", new Vector3(-.45, -1, .36), scene);
@@ -23,7 +23,7 @@ function playground(t) {
   const physics = new RAPIER.World({ x: 0, y: -16, z: 0 });
   t.after(() => { scene.dispose(); engine.dispose(); physics.free(); });
   physics.timestep = stepTime;
-  const world = createWorld(scene, physics, shadows);
+  const world = createWorld(scene, physics, shadows, christmas, true);
   const car = createVehicle(scene, physics, shadows, spawn, world.padAt);
   const bodies = [];
   physics.forEachRigidBody((body) => { if (body.isDynamic()) bodies.push(body); });
@@ -44,6 +44,7 @@ function playground(t) {
       const feedback = world.stepStuntToys(stepTime, car.position());
       stars += Number(feedback.collected);
       strikes += Number(feedback.knocked);
+      world.holiday?.step(car.position());
       world.sync(car.root.position, car.boost(), stepTime);
       sample(car.root.position);
     }
@@ -52,7 +53,7 @@ function playground(t) {
     car.reset({ x, y, z, heading });
   }
 
-  return { car, chassis, bodies, settings, physics, scene, drive, place, goals: () => goals, stars: () => stars, strikes: () => strikes };
+  return { world, car, chassis, bodies, settings, physics, scene, drive, place, goals: () => goals, stars: () => stars, strikes: () => strikes };
 }
 
 test("boost respects the speed cap and both bridge levels and tunnel stay driveable", (t) => {
@@ -325,4 +326,46 @@ test("the chase camera pulls in before a wall and eases back when clear", (t) =>
   assert.ok(chase.camera.position.z < close && chase.camera.position.z > close - 1);
   for (let i = 0; i < 90; i++) chase.update(stepTime);
   assert.ok(chase.camera.position.z < -36.5);
+});
+
+test("the Christmas gift hunt stays complete until replay and treats bridge and underpass separately", (t) => {
+  const { world, car, settings, drive, place, scene } = playground(t, true);
+  const { holiday } = world;
+  assert.equal(holiday.progress().found, 0);
+  assert.equal(holiday.progress().total, 5);
+  assert.equal(scene.getMeshByName("snowflake source"), null);
+  settings.speed = 4;
+
+  drive(6);
+  assert.equal(holiday.progress().found, 1);
+  car.reset();
+  drive(6);
+  assert.equal(holiday.progress().found, 1);
+
+  place(-75, 0, Math.PI / 2);
+  drive(4);
+  assert.equal(holiday.progress().found, 2);
+
+  place(-90, 10, -Math.PI / 2);
+  drive(4);
+  assert.equal(holiday.progress().found, 3);
+
+  place(0, 46);
+  drive(4);
+  assert.equal(holiday.progress().found, 3);
+  place(-9, 53, Math.PI / 2, 7.37);
+  drive(4);
+  assert.equal(holiday.progress().found, 4);
+
+  place(221, 2, 0, 10.27);
+  drive(3);
+  assert.deepEqual(holiday.progress(), { found: 5, total: 5, hint: undefined });
+
+  holiday.reset();
+  assert.equal(holiday.progress().found, 0);
+  assert.ok(scene.transformNodes.filter((node) => node.name === "collectible Christmas gift")
+    .every((node) => node.isEnabled()));
+  car.reset();
+  drive(6);
+  assert.equal(holiday.progress().found, 1);
 });

@@ -15,10 +15,10 @@ export function crossedGoal(previous: { x: number; y: number; z: number }, ball:
   return Math.abs(x - goal.x) + radius <= goal.halfWidth && y > 0 && y + radius <= goal.height;
 }
 
-export function addFootballGoal(scene: Scene, pieces: Mesh[]) {
+export function addFootballGoal(scene: Scene, pieces: Mesh[], christmas = false) {
   const white = paint(scene, "#fff5d8");
-  const pink = paint(scene, "#ee6389");
-  const grass = paint(scene, "#8bcc75");
+  const pink = paint(scene, christmas ? "#bb3650" : "#ee6389");
+  const grass = paint(scene, christmas ? "#c5dcea" : "#8bcc75");
   function box(name: string, w: number, h: number, d: number, x: number, y: number, z: number, material: typeof white) {
     const mesh = CreateBox(name, { width: w, height: h, depth: d }, scene);
     mesh.position.set(x, y, z);

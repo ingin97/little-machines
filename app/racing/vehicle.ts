@@ -18,7 +18,7 @@ export const sprintTopSpeed = 38;
 const playgroundHandling = { engineForce: 2200, brakeForce: 30, grip: 2.2, sideGrip: 1.15, highSpeedSteerRate: 10, powerTaper: 3, crestLift: 0, keepLandingSpeed: false, smoothLandingSteer: false, manualReverseSpeed: 0 };
 export const sprintHandling = { engineForce: 2350, brakeForce: 9, grip: 2.7, sideGrip: 1.35, highSpeedSteerRate: 4.8, powerTaper: 7, crestLift: 2.1, keepLandingSpeed: true, smoothLandingSteer: true, manualReverseSpeed: 6 };
 
-export function createVehicle(scene: Scene, physics: RAPIER.World, shadows: ShadowGenerator, spawn: Spawn, padAt: (position: RAPIER.Vector) => number, handling = playgroundHandling) {
+export function createVehicle(scene: Scene, physics: RAPIER.World, shadows: ShadowGenerator, spawn: Spawn, padAt: (position: RAPIER.Vector) => number, handling = playgroundHandling, christmas = false) {
   const body = physics.createRigidBody(RAPIER.RigidBodyDesc.dynamic()
     .setLinearDamping(.14).setAngularDamping(1.4).setCcdEnabled(true));
   const contactEvents = RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS;
@@ -30,7 +30,7 @@ export function createVehicle(scene: Scene, physics: RAPIER.World, shadows: Shad
   controller.indexUpAxis = 1;
   controller.setIndexForwardAxis = 2;
 
-  const { root, setLook, wheels, animateBody } = createCarVisual(scene, shadows);
+  const { root, setLook, wheels, animateBody } = createCarVisual(scene, shadows, christmas);
   for (const [i, { x, z }] of wheelMounts.entries()) {
     controller.addWheel({ x, y: axleHeight, z }, { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }, restLength, wheelRadius);
     controller.setWheelSuspensionStiffness(i, 27);

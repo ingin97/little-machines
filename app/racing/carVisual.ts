@@ -4,6 +4,7 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.js";
+import { CreateTorus } from "@babylonjs/core/Meshes/Builders/torusBuilder.js";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder.js";
 import { looks, type CarLook } from "./looks.ts";
 import { paint } from "./surfaces.ts";
@@ -13,13 +14,20 @@ export const axleHeight = -.09;
 export const restLength = .35;
 export const wheelMounts = [1.05, -1.05].flatMap((z) => [-.89, .89].map((x) => ({ x, z })));
 
-export function createCarVisual(scene: Scene, shadows?: ShadowGenerator) {
+const christmasLooks = {
+  rally: { color: "#a51e3b", accent: "#ffda86" },
+  beach: { color: "#227763", accent: "#fff0b6" },
+  rocket: { color: "#5865a1", accent: "#d3edff" },
+} satisfies Record<CarLook, { color: string; accent: string }>;
+
+export function createCarVisual(scene: Scene, shadows?: ShadowGenerator, christmas = false) {
+  const palette = christmas ? christmasLooks : looks;
   const root = new TransformNode("car", scene);
   root.rotationQuaternion = Quaternion.Identity();
   const shell = new TransformNode("car body", scene);
   shell.parent = root;
-  const orange = paint(scene, looks.rally.color);
-  const cream = paint(scene, looks.rally.accent);
+  const orange = paint(scene, palette.rally.color);
+  const cream = paint(scene, palette.rally.accent);
   const black = paint(scene, "#26363e");
   const glass = paint(scene, "#376d82");
   const red = paint(scene, "#b52f37");
@@ -39,6 +47,19 @@ export function createCarVisual(scene: Scene, shadows?: ShadowGenerator) {
   for (const side of [-1, 1]) {
     box("headlight", .34, .18, .08, side * .54, .15, 1.52, cream);
     box("tail light", .32, .18, .08, side * .54, .13, -1.52, red);
+  }
+
+  const materials = [orange, cream, black, glass, red];
+  if (christmas) {
+    const evergreen = paint(scene, "#256950");
+    materials.push(evergreen);
+    const wreath = CreateTorus("car wreath", { diameter: .42, thickness: .115, tessellation: 16 }, scene);
+    wreath.parent = shell;
+    wreath.rotation.x = Math.PI / 2;
+    wreath.position.set(0, .11, -1.56);
+    wreath.material = evergreen;
+    box("car wreath ribbon", .235, .085, .08, 0, -.04, -1.62, red);
+    box("hood ribbon", .18, .018, 1.05, 0, .337, .85, cream);
   }
 
   const accessories = {
@@ -61,8 +82,8 @@ export function createCarVisual(scene: Scene, shadows?: ShadowGenerator) {
     if (look === selectedLook) return;
     selectedLook = look;
     for (const key of Object.keys(looks) as CarLook[]) accessories[key].setEnabled(key === look);
-    orange.diffuseColor.copyFrom(Color3.FromHexString(looks[look].color));
-    cream.diffuseColor.copyFrom(Color3.FromHexString(looks[look].accent));
+    orange.diffuseColor.copyFrom(Color3.FromHexString(palette[look].color));
+    cream.diffuseColor.copyFrom(Color3.FromHexString(palette[look].accent));
   }
   setLook("rally");
 
@@ -98,7 +119,7 @@ export function createCarVisual(scene: Scene, shadows?: ShadowGenerator) {
     root, setLook, wheels, animateBody,
     dispose() {
       root.dispose();
-      for (const material of [orange, cream, black, glass, red]) material.dispose();
+      for (const material of materials) material.dispose();
     },
   };
 }

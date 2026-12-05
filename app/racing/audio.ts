@@ -68,6 +68,7 @@ export function createRacingAudio() {
   return {
     update, impact,
     goalChime: () => chime([523.25, 659.25, 783.99], .15),
+    giftChime: (complete: boolean) => chime(complete ? [659.25, 659.25, 659.25, 783.99, 523.25, 587.33, 659.25] : [783.99, 1046.5, 1318.51], .105),
     starChime: () => chime([659.25, 987.77], .11),
     bowlingChime: () => chime([293.66, 392], .12),
   };

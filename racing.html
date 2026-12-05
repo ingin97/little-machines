@@ -7,7 +7,7 @@
     <title>Kjøreparken</title>
   </head>
   <body>
-    <canvas id="game" aria-label="Kjøreparken"></canvas>
+    <canvas tabindex="-1" id="game" aria-label="Kjøreparken"></canvas>
     <header class="hud">
       <h1>Kjøreparken</h1>
       <nav class="mode-actions" aria-label="Spillmodus">
@@ -17,6 +17,13 @@
       </nav>
       <button id="settings" type="button" aria-label="Foreldreinnstillinger" title="Foreldreinnstillinger">⚙</button>
     </header>
+    <section id="gift-hunt" aria-label="Julegavejakt" hidden>
+      <div role="status">
+        <p id="gift-status"></p>
+        <p id="gift-hint"></p>
+      </div>
+      <button id="gift-replay" type="button" hidden>Let på nytt</button>
+    </section>
     <section id="sprint-hud" aria-label="Tid og porter" hidden>
       <dl class="sprint-times">
         <div><dt>Tid</dt><dd id="sprint-clock">0,00 s</dd></div>
@@ -61,6 +68,7 @@
         <div class="presets"><button type="button" id="center">Sentrer ratt</button><button type="button" id="pedals">Kalibrer pedaler</button></div>
         <p id="calibration" role="status"></p>
         <p>Piltaster eller WASD. R setter bilen tilbake.</p>
+        <a id="park-season" class="park-setting" href="./racing.html" hidden>Bytt til sommerparken</a>
         <button type="button" id="reset">Sett bilen tilbake</button>
       </form>
     </dialog>

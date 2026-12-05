@@ -16,12 +16,13 @@ export function addScenicLoop(
   scene: Scene, pieces: Mesh[],
   paved: (name: string, rows: SurfaceRow[], solid?: boolean) => void,
   strip: (name: string, rows: SurfaceRow[], material: StandardMaterial, solid?: boolean) => void,
+  christmas = false,
 ) {
   const blue = paint(scene, "#4384bc");
   const yellow = paint(scene, "#ffe279");
-  const coral = paint(scene, "#f27659");
-  const grass = paint(scene, "#88bf5b");
-  const dirt = paint(scene, "#f0c483");
+  const coral = paint(scene, christmas ? "#ba2f49" : "#f27659");
+  const grass = paint(scene, christmas ? "#b7d0e5" : "#88bf5b");
+  const dirt = paint(scene, christmas ? "#a8bcde" : "#f0c483");
   const rows = Array.from({ length: 81 }, (_, i) => {
     const angle = i / 80 * Math.PI * 2;
     const east = Math.cos(angle);

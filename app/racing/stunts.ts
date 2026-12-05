@@ -7,11 +7,11 @@ import { arcRows, paint, shoulderRows, smoothProfile, straightRows, type Surface
 type Strip = (name: string, rows: SurfaceRow[], material: StandardMaterial, solid?: boolean, bands?: readonly number[]) => void;
 type Paved = (name: string, rows: SurfaceRow[], solid?: boolean, bands?: readonly number[]) => void;
 
-export function addStuntArea(scene: Scene, pieces: Mesh[], paved: Paved, strip: Strip) {
-  const meadow = paint(scene, "#8dc45e");
-  const plum = paint(scene, "#7168a7");
-  const gold = paint(scene, "#f8cf69");
-  const coral = paint(scene, "#ed755b");
+export function addStuntArea(scene: Scene, pieces: Mesh[], paved: Paved, strip: Strip, christmas = false) {
+  const meadow = paint(scene, christmas ? "#b0cbe2" : "#8dc45e");
+  const plum = paint(scene, christmas ? "#476286" : "#7168a7");
+  const gold = paint(scene, christmas ? "#a4bfe5" : "#f8cf69");
+  const coral = paint(scene, christmas ? "#b82a47" : "#ed755b");
   const cream = paint(scene, "#fff1cc");
 
   function deck(name: string, rows: SurfaceRow[], material: StandardMaterial, shoulder: number, bands?: readonly number[]) {

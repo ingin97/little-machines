@@ -19,6 +19,9 @@ import "./racing.css";
 
 async function start() {
   const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
+  const params = new URLSearchParams(location.search);
+  const racing = params.get("mode") === "sprint";
+  const christmas = !racing && params.get("season") !== "summer";
   await RAPIER.init();
   const engine = new Engine(canvas, true);
   engine.renderEvenInBackground = false;
@@ -27,17 +30,19 @@ async function start() {
   let qualitySamples = 0;
   let totalFrameTime = 0;
   const scene = new Scene(engine);
-  scene.clearColor = Color4.FromHexString("#A6E0EBFF");
+  const sky = christmas ? "#abbad8" : "#A6E0EB";
+  scene.clearColor = christmas ? new Color4(0, 0, 0, 0) : Color4.FromHexString(sky + "FF");
   scene.fogMode = Scene.FOGMODE_LINEAR;
-  scene.fogColor = Color3.FromHexString("#A6E0EB");
+  scene.fogColor = Color3.FromHexString(sky);
   scene.fogStart = 93;
   scene.fogEnd = 272;
 
   const ambient = new HemisphericLight("sky", new Vector3(0, 1, 0), scene);
-  ambient.intensity = .84;
-  ambient.groundColor = Color3.FromHexString("#B4BC93");
+  ambient.intensity = christmas ? .95 : .84;
+  ambient.groundColor = Color3.FromHexString(christmas ? "#a0acd1" : "#B4BC93");
   const sun = new DirectionalLight("sun", new Vector3(-.45, -1, .36), scene);
-  sun.intensity = 1.18;
+  sun.intensity = christmas ? .78 : 1.18;
+  if (christmas) sun.diffuse = Color3.FromHexString("#ffe2c4");
   sun.shadowFrustumSize = 44;
   sun.shadowMinZ = 1;
   sun.shadowMaxZ = 95;
@@ -48,14 +53,14 @@ async function start() {
 
   const physics = new RAPIER.World({ x: 0, y: -16, z: 0 });
   physics.timestep = stepTime;
-  const params = new URLSearchParams(location.search);
-  const racing = params.get("mode") === "sprint";
   const ridge = params.get("track") === "ridge";
   const course = racing ? createSprintCourse(scene, physics, ridge) : undefined;
-  const playground = racing ? undefined : createWorld(scene, physics, shadows);
+  const reducedMotion = christmas && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const playground = racing ? undefined : createWorld(scene, physics, shadows, christmas, reducedMotion);
+  const holiday = playground?.holiday;
   const startingLane = course?.spawn ?? (params.get("input") === "keyboard" ? { ...spawn, x: -3.35 } : spawn);
   const car = createVehicle(scene, physics, shadows, startingLane, playground?.padAt ?? (() => -1),
-    racing ? sprintHandling : undefined);
+    racing ? sprintHandling : undefined, christmas);
   const sprint = course && createSprint(scene, course, car);
   const controls = createControls(sprint?.reset ?? car.reset, racing);
   if (racing) {
@@ -79,14 +84,47 @@ async function start() {
     params.delete("track");
     parkLink.href = params.size ? `?${params}` : "./racing.html";
     parkLink.hidden = false;
-  } else if (params.get("input") === "keyboard") {
-    document.querySelector<HTMLAnchorElement>("#sprint-mode")!.href = "?mode=sprint&input=keyboard";
+  } else {
+    const sprintParams = new URLSearchParams(params);
+    sprintParams.set("mode", "sprint");
+    document.querySelector<HTMLAnchorElement>("#sprint-mode")!.href = `?${sprintParams}`;
+    const seasonLink = document.querySelector<HTMLAnchorElement>("#park-season")!;
+    const seasonParams = new URLSearchParams(params);
+    if (christmas) seasonParams.set("season", "summer");
+    else seasonParams.delete("season");
+    seasonLink.href = seasonParams.size ? `?${seasonParams}` : "./racing.html";
+    seasonLink.textContent = christmas ? "Bytt til sommerparken" : "Bytt til juleparken";
+    seasonLink.hidden = false;
+  }
+  const giftStatus = document.querySelector<HTMLElement>("#gift-status")!;
+  const giftHint = document.querySelector<HTMLElement>("#gift-hint")!;
+  const giftReplay = document.querySelector<HTMLButtonElement>("#gift-replay")!;
+  function updateGiftHunt() {
+    const { found, total, hint } = holiday!.progress();
+    giftStatus.textContent = hint ? `Julegaver ${found} av ${total}` : `Alle ${total} julegavene er funnet!`;
+    giftHint.textContent = hint ?? "Julestjerna lyser! God jul!";
+    giftReplay.hidden = !!hint;
+    return !hint;
+  }
+  if (holiday) {
+    document.body.dataset.mode = "christmas";
+    document.title = "Jul i Kjøreparken";
+    document.querySelector("h1")!.textContent = "Jul i Kjøreparken";
+    canvas.setAttribute("aria-label", "Jul i Kjøreparken");
+    document.querySelector<HTMLElement>("#gift-hunt")!.hidden = false;
+    updateGiftHunt();
+    giftReplay.onclick = () => {
+      holiday.reset();
+      car.reset();
+      updateGiftHunt();
+      canvas.focus();
+    };
   }
   const raceSettings = { ...controls.settings, speed: sprintTopSpeed, automatic: false, gentle: false, reverse: false, recovery: false };
   const offRoadSettings = { ...raceSettings, speed: 10 };
   const audio = createRacingAudio();
   audio.update(controls.settings.sound, true, 0, true, 0);
-  const particles = createDrivingParticles(scene);
+  const particles = createDrivingParticles(scene, christmas);
   const contacts = new RAPIER.EventQueue(true);
   let impact = 0;
   const collectImpact = (event: RAPIER.TempContactForceEvent) => {
@@ -94,7 +132,12 @@ async function start() {
       impact = Math.max(impact, Math.min(1, (event.totalForceMagnitude() - 2800) / 8500));
     }
   };
-  const chase = createChaseCamera(scene, physics, car, startingLane);
+  const chase = createChaseCamera(scene, physics, car, startingLane, christmas ? 1.62 : undefined);
+  function resize() {
+    engine.resize();
+    if (christmas) chase.camera.fov = engine.getAspectRatio(chase.camera) < .8 ? 1.17 : .93;
+  }
+  resize();
   let accumulator = 0;
   chase.update(0);
   const localPlayers = !racing ? createLocalMultiplayer(scene, () => {
@@ -108,7 +151,7 @@ async function start() {
       steering: car.steering(),
       reset: car.revision(),
     };
-  }, document.querySelector("#local-players")!) : undefined;
+  }, document.querySelector("#local-players")!, christmas) : undefined;
   window.addEventListener("pagehide", () => localPlayers?.disconnect());
   window.addEventListener("pageshow", () => localPlayers?.reconnect());
   document.addEventListener("visibilitychange", () => {
@@ -122,6 +165,7 @@ async function start() {
     impact = 0;
     let scored = false;
     let collected = false;
+    let giftFound = false;
     let knocked = false;
     if (!active) {
       accumulator = 0;
@@ -137,6 +181,7 @@ async function start() {
             const feedback = playground.stepStuntToys(stepTime, car.position());
             collected ||= feedback.collected;
             knocked ||= feedback.knocked;
+            giftFound = (holiday?.step(car.position()) ?? false) || giftFound;
           }
           contacts.drainContactForceEvents(collectImpact);
           impact = Math.max(impact, car.takeLanding());
@@ -166,16 +211,18 @@ async function start() {
       audio.impact(impact);
       if (scored) audio.goalChime();
       if (collected) audio.starChime();
+      if (giftFound) audio.giftChime(updateGiftHunt());
       if (knocked) audio.bowlingChime();
       particles.update(dt, car.root.position, car.root.rotationQuaternion!, speed, grounded, boost, impact,
         (course ?? playground)!.isGrass(car.root.position));
     }
     localPlayers?.update(dt);
     chase.update(dt);
+    holiday?.update(active ? dt : 0, chase.camera.position);
     sun.position.set(car.root.position.x + 18, 42, car.root.position.z - 16);
     scene.render();
   });
-  window.addEventListener("resize", () => engine.resize());
+  window.addEventListener("resize", resize);
 }
 
 void start().catch((error: unknown) => {

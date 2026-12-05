@@ -5,7 +5,7 @@ import RAPIER from "@dimforge/rapier3d-compat";
 import type { createVehicle } from "./vehicle.ts";
 import type { Spawn } from "./world.ts";
 
-export function createChaseCamera(scene: Scene, physics: RAPIER.World, car: Pick<ReturnType<typeof createVehicle>, "root" | "revision" | "speed">, spawn: Spawn) {
+export function createChaseCamera(scene: Scene, physics: RAPIER.World, car: Pick<ReturnType<typeof createVehicle>, "root" | "revision" | "speed">, spawn: Spawn, lookHeight = .78) {
   const camera = new FreeCamera("chase", Vector3.Zero(), scene);
   camera.minZ = .14;
   camera.maxZ = 300;
@@ -48,7 +48,7 @@ export function createChaseCamera(scene: Scene, physics: RAPIER.World, car: Pick
     const followDistance = 7.3 + Math.min(speed * .11, 2.3);
     lookDistance += (1.6 + Math.min(speed * .16, 2.2) - lookDistance) * (reset ? 1 : 1 - Math.exp(-5 * dt));
     desired.set(p.x - x * followDistance, y + 4.05, p.z - z * followDistance);
-    aim.set(p.x + x * lookDistance, y + .78, p.z + z * lookDistance);
+    aim.set(p.x + x * lookDistance, y + lookHeight, p.z + z * lookDistance);
     Vector3.LerpToRef(chasePosition, desired, reset ? 1 : 1 - Math.exp(-8 * dt), chasePosition);
 
     anchor.set(p.x, p.y + .70, p.z);

@@ -9,6 +9,7 @@ import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.js";
 import { CreateIcoSphere } from "@babylonjs/core/Meshes/Builders/icoSphereBuilder.js";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder.js";
 import RAPIER from "@dimforge/rapier3d-compat";
+import { createChristmasPark } from "./christmas.ts";
 import { addFootballGoal } from "./goal.ts";
 import { createStuntToys } from "./stuntToys.ts";
 import { addStuntArea } from "./stunts.ts";
@@ -24,15 +25,15 @@ export const boundary = 245;
 const east = Math.PI / 2;
 const flat = [-1, 1] as const;
 
-export function createWorld(scene: Scene, physics: RAPIER.World, shadows: ShadowGenerator) {
-  const grass = paint(scene, "#a4d467");
-  const grassHill = paint(scene, "#85bd59");
-  const road = paint(scene, "#596477");
-  const edge = paint(scene, "#fff0bb");
-  const sand = paint(scene, "#f3ca84");
-  const orange = paint(scene, "#f47856");
-  const teal = paint(scene, "#50bba9");
-  const purple = paint(scene, "#777ac9");
+export function createWorld(scene: Scene, physics: RAPIER.World, shadows: ShadowGenerator, christmas = false, reducedMotion = false) {
+  const grass = paint(scene, christmas ? "#d5e4f5" : "#a4d467");
+  const grassHill = paint(scene, christmas ? "#b9d2e8" : "#85bd59");
+  const road = paint(scene, christmas ? "#344463" : "#596477");
+  const edge = paint(scene, christmas ? "#ffe3a5" : "#fff0bb");
+  const sand = paint(scene, christmas ? "#a5bdde" : "#f3ca84");
+  const orange = paint(scene, christmas ? "#bc2742" : "#f47856");
+  const teal = paint(scene, christmas ? "#236353" : "#50bba9");
+  const purple = paint(scene, christmas ? "#753c60" : "#777ac9");
   const boostPaint = paint(scene, "#28cecf");
   boostPaint.emissiveColor = Color3.FromHexString("#135b67");
   const staticPieces: Mesh[] = [];
@@ -186,12 +187,13 @@ export function createWorld(scene: Scene, physics: RAPIER.World, shadows: Shadow
     }
   }
 
-  const stunts = addStuntArea(scene, staticPieces, paved, strip);
-  const scenic = addScenicLoop(scene, staticPieces, paved, strip);
-  const footballGoal = addFootballGoal(scene, staticPieces);
-  addScenery(scene, staticPieces);
-  const landmarks = createLandmarks(scene, staticPieces);
-  const shadowMaterials = new Set([orange, teal, purple, ...landmarks.shadowMaterials]);
+  const stunts = addStuntArea(scene, staticPieces, paved, strip, christmas);
+  const scenic = addScenicLoop(scene, staticPieces, paved, strip, christmas);
+  const footballGoal = addFootballGoal(scene, staticPieces, christmas);
+  addScenery(scene, staticPieces, christmas);
+  const landmarks = createLandmarks(scene, staticPieces, christmas);
+  const holiday = christmas ? createChristmasPark(scene, physics, staticPieces, reducedMotion) : undefined;
+  const shadowMaterials = new Set([orange, teal, purple, ...landmarks.shadowMaterials, ...(holiday?.shadowMaterials ?? [])]);
   // Batch immutable scenery by material for the main camera and shadow pass.
   const batches = new Map<StandardMaterial, Mesh[]>();
   for (const piece of staticPieces) {
@@ -211,6 +213,7 @@ export function createWorld(scene: Scene, physics: RAPIER.World, shadows: Shadow
   const stuntToys = createStuntToys(scene, physics, shadows);
   const playthings = createPlaythings(scene, physics, shadows);
   return {
+    holiday,
     stepStuntToys: stuntToys.step,
     checkGoals(dt: number, car: Vector3) {
       const scored = playthings.checkGoals(dt, car);
@@ -241,12 +244,12 @@ export function createWorld(scene: Scene, physics: RAPIER.World, shadows: Shadow
   };
 }
 
-function addScenery(scene: Scene, pieces: Mesh[]) {
-  const ridge = paint(scene, "#83b654");
-  const cloud = paint(scene, "#fff9e7");
+function addScenery(scene: Scene, pieces: Mesh[], christmas: boolean) {
+  const ridge = paint(scene, christmas ? "#a7b7d9" : "#83b654");
+  const cloud = paint(scene, christmas ? "#858db8" : "#fff9e7");
   cloud.disableLighting = true;
-  cloud.emissiveColor = Color3.FromHexString("#fff9e7");
-  const leaves = [paint(scene, "#4a9765"), paint(scene, "#69ac66"), paint(scene, "#378e78")];
+  cloud.emissiveColor.copyFrom(cloud.diffuseColor);
+  const leaves = (christmas ? ["#2d6b69", "#306267", "#658f9e"] : ["#4a9765", "#69ac66", "#378e78"]).map((color) => paint(scene, color));
   const trunk = paint(scene, "#ad7958");
   for (let i = 0; i < 26; i++) {
     const angle = i * 2.39996;
@@ -262,7 +265,9 @@ function addScenery(scene: Scene, pieces: Mesh[]) {
       const tree = CreateCylinder("tree trunk", { height: 3, diameter: .68, tessellation: 6 }, scene);
       tree.position.set(x + j * 5.7, hill.scaling.y * .87 - 7.5, z - Math.cos(angle) * 6);
       tree.material = trunk;
-      const crown = CreateIcoSphere("tree crown", { radius: 2.3, subdivisions: 1, flat: true }, scene);
+      const crown = christmas
+        ? CreateCylinder("fir crown", { diameterBottom: 4.6, diameterTop: 0, height: 5, tessellation: 7 }, scene)
+        : CreateIcoSphere("tree crown", { radius: 2.3, subdivisions: 1, flat: true }, scene);
       crown.position.set(tree.position.x, tree.position.y + 2.25, tree.position.z);
       crown.scaling.y = 1.5;
       crown.material = leaves[(i + j + 3) % leaves.length];

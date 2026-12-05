@@ -1,12 +1,12 @@
 import "@babylonjs/core/Meshes/instancedMesh.js";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.js";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder.js";
-import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
-import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator.js";
 import RAPIER from "@dimforge/rapier3d-compat";
+import { createStarMesh } from "./star.ts";
 import { paint } from "./surfaces.ts";
 
 export function createStuntToys(scene: Scene, physics: RAPIER.World, shadows: ShadowGenerator) {
@@ -43,21 +43,7 @@ export function createStuntToys(scene: Scene, physics: RAPIER.World, shadows: Sh
     pins.push({ home, body, mesh, knocked: false });
   }
 
-  const starMesh = new Mesh("star shape", scene);
-  const data = new VertexData();
-  const vertices = [0, 0, .24, 0, 0, -.24];
-  for (let i = 0; i < 10; i++) {
-    const angle = Math.PI / 2 + i * Math.PI / 5;
-    const radius = i % 2 ? .53 : 1.22;
-    vertices.push(Math.cos(angle) * radius, Math.sin(angle) * radius, 0);
-  }
-  const indices: number[] = [];
-  for (let i = 0; i < 10; i++) indices.push(0, 2 + (i + 1) % 10, 2 + i, 1, 2 + i, 2 + (i + 1) % 10);
-  data.positions = vertices;
-  data.indices = indices;
-  data.normals = [];
-  VertexData.ComputeNormals(vertices, indices, data.normals);
-  data.applyToMesh(starMesh);
+  const starMesh = createStarMesh(scene, "star shape");
   starMesh.material = gold;
   starMesh.isVisible = false;
   const stars = [[-12, 1.35, -17], [-92, 1.38, 26], [-149, 12.35, 49], [-116, 1.35, -36],

@@ -156,3 +156,52 @@ body[data-mode="sprint"] .park-setting { display: none; }
   text-decoration: none;
 }
 .sprint-tracks a:focus-visible { outline: 2px solid #fffbed; outline-offset: 1px; }
+
+body[data-mode="christmas"] canvas {
+  background: linear-gradient(#53638c, #899bc5 20%, #c5d3eb 43%);
+}
+body[data-mode="christmas"] [data-car="rally"] { --paint: #a51e3b; }
+body[data-mode="christmas"] [data-car="beach"] { --paint: #227763; }
+body[data-mode="christmas"] [data-car="rocket"] { --paint: #5865a1; }
+body[data-mode="christmas"] .hud h1 {
+  color: #fff9ed;
+  background: #862039;
+  box-shadow: 0 3px 0 #452642;
+  text-wrap: balance;
+}
+body[data-mode="christmas"] .mode-actions a,
+body[data-mode="christmas"] #settings {
+  color: #192e40;
+  background: #fff7e9;
+}
+body[data-mode="christmas"] .mode-actions a:hover,
+body[data-mode="christmas"] #settings:hover { background: #ffdf96; }
+#gift-hunt {
+  position: absolute;
+  inset: 105px auto auto 20px;
+  max-width: min(240px, calc(100% - 40px));
+  padding: 11px 15px;
+  border: 1px solid #ecd699;
+  border-radius: 14px;
+  background: #183446;
+  color: #fff7e9;
+  box-shadow: 0 3px 0 #17253555;
+  pointer-events: none;
+}
+#gift-hunt p { margin: 0; }
+#gift-status { color: #ffe1a0; font-weight: 800; }
+#gift-hint { padding-top: 3px; font-size: .85rem; line-height: 1.35; }
+#gift-replay { margin-top: 8px; color: #192e40; font-size: .87rem; }
+#park-season { color: #1b6462; width: fit-content; }
+
+@media (max-width: 550px) {
+  body[data-mode="christmas"] .hud h1 { font-size: clamp(17px, 4vw, 22px); }
+  #gift-hunt {
+    top: 70px;
+    left: 10px;
+    max-width: min(205px, calc(100% - 20px));
+    padding: 7px 10px;
+    font-size: .85rem;
+  }
+  #gift-hint { font-size: .75rem; }
+}

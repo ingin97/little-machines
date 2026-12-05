@@ -5,9 +5,9 @@ import { CreateIcoSphere } from "@babylonjs/core/Meshes/Builders/icoSphereBuilde
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.js";
 import { paint } from "./surfaces.ts";
 
-export function createDrivingParticles(scene: Scene) {
+export function createDrivingParticles(scene: Scene, christmas = false) {
   const dustMesh = CreateIcoSphere("dust source", { radius: 1, subdivisions: 1 }, scene);
-  dustMesh.material = paint(scene, "#e6cc98");
+  dustMesh.material = paint(scene, christmas ? "#e5f6ff" : "#e6cc98");
   const boostMesh = CreateBox("boost source", { size: 1 }, scene);
   const glow = paint(scene, "#65ffff");
   glow.emissiveColor.copyFromFloats(.20, .64, .68);

@@ -6,14 +6,14 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { paint } from "./surfaces.ts";
 
-export function createLandmarks(scene: Scene, pieces: Mesh[]) {
-  const coral = paint(scene, "#ef6648");
-  const butter = paint(scene, "#ffcf56");
+export function createLandmarks(scene: Scene, pieces: Mesh[], christmas = false) {
+  const coral = paint(scene, christmas ? "#ba2947" : "#ef6648");
+  const butter = paint(scene, christmas ? "#ffd079" : "#ffcf56");
   const cream = paint(scene, "#fff5d5");
   const navy = paint(scene, "#374866");
-  const turquoise = paint(scene, "#51baaf");
-  const foliage = paint(scene, "#509e63");
-  const mint = paint(scene, "#79bd63");
+  const turquoise = paint(scene, christmas ? "#247b68" : "#51baaf");
+  const foliage = paint(scene, christmas ? "#326d64" : "#509e63");
+  const mint = paint(scene, christmas ? "#789fa7" : "#79bd63");
   const bark = paint(scene, "#ad7556");
 
   function rock(x: number, y: number, z: number, size: number, material = navy) {
@@ -46,11 +46,13 @@ export function createLandmarks(scene: Scene, pieces: Mesh[]) {
   }
   block("gateway beam", 0, 5.72, gateZ, 16.85, 1.08, 1.35, coral);
   block("gateway top", 0, 6.30, gateZ, 17.1, .22, 1.48, butter);
-  for (let row = 0; row < 2; row++) {
-    for (let tile = 0; tile < 14; tile++) {
-      for (const face of [-1, 1]) {
-        block("checkered gateway panel", (tile - 6.5) * .47, 5.53 + row * .47, gateZ + face * .687,
-          .47, .47, .045, (tile + row) % 2 ? navy : cream);
+  if (!christmas) {
+    for (let row = 0; row < 2; row++) {
+      for (let tile = 0; tile < 14; tile++) {
+        for (const face of [-1, 1]) {
+          block("checkered gateway panel", (tile - 6.5) * .47, 5.53 + row * .47, gateZ + face * .687,
+            .47, .47, .045, (tile + row) % 2 ? navy : cream);
+        }
       }
     }
   }
@@ -106,7 +108,7 @@ export function createLandmarks(scene: Scene, pieces: Mesh[]) {
     rock(x + .52 * factor, 2.65 * factor, z - .34, 1.38 * factor, foliage);
   }
 
-  for (const [x, z] of [[-10, -13], [11, -11], [-11, 19], [12, 25], [-15, 31], [19, 43], [36, 31], [-34, 25]]) {
+  for (const [x, z] of christmas ? [] : [[-10, -13], [11, -11], [-11, 19], [12, 25], [-15, 31], [19, 43], [36, 31], [-34, 25]]) {
     for (let i = 0; i < 10; i++) {
       const angle = i * 2.39996;
       const distance = .48 * Math.sqrt(i + 1);

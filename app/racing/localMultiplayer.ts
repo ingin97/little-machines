@@ -5,7 +5,7 @@ import { createCarVisual, wheelRadius } from "./carVisual.ts";
 import { connectLocalCars, type LocalPose } from "./localRoom.ts";
 import { paint } from "./surfaces.ts";
 
-export function createLocalMultiplayer(scene: Scene, readPose: () => LocalPose, status: HTMLElement) {
+export function createLocalMultiplayer(scene: Scene, readPose: () => LocalPose, status: HTMLElement, christmas = false) {
   let room = connectLocalCars(readPose);
   const markerPaint = paint(scene, "#48d9e8");
   markerPaint.emissiveColor.set(.16, .50, .58);
@@ -15,7 +15,7 @@ export function createLocalMultiplayer(scene: Scene, readPose: () => LocalPose, 
   let count = 0;
 
   function createRemoteCar() {
-    const car = createCarVisual(scene);
+    const car = createCarVisual(scene, undefined, christmas);
     const marker = CreateBox("local player marker", { size: .38 }, scene);
     marker.material = markerPaint;
     // Keep the marker above the car even while the car rolls over.
