@@ -24,7 +24,8 @@ async function start() {
   const christmas = !racing && params.get("season") !== "summer";
   await RAPIER.init();
   const engine = new Engine(canvas, true);
-  engine.renderEvenInBackground = false;
+  // A visible wheel player keeps driving when the keyboard window has focus.
+  engine.renderEvenInBackground = true;
   const preferredScale = 1 / Math.min(window.devicePixelRatio || 1, 1.35);
   engine.setHardwareScalingLevel(preferredScale);
   let qualitySamples = 0;
@@ -158,6 +159,10 @@ async function start() {
     if (document.hidden) audio.update(controls.settings.sound, false, 0, true, 0);
   });
   engine.runRenderLoop(() => {
+    if (document.hidden) {
+      accumulator = 0;
+      return;
+    }
     const rawFrameTime = engine.getDeltaTime();
     const dt = Math.min(rawFrameTime / 1000, .075);
     const input = controls.read();
