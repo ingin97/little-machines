@@ -15,7 +15,7 @@
         <a id="park-mode" href="./racing.html" hidden>Kjøreparken</a>
         <button id="sprint-retry" type="button" title="R eller Start på håndkontroll" hidden>Prøv igjen <kbd>R</kbd></button>
       </nav>
-      <button id="settings" type="button" aria-label="Foreldreinnstillinger" title="Foreldreinnstillinger">⚙</button>
+      <button id="settings" type="button" aria-label="Foreldreinnstillinger" aria-keyshortcuts="Escape" title="Foreldreinnstillinger (Esc)">⚙</button>
     </header>
     <section id="gift-hunt" aria-label="Julegavejakt" hidden>
       <div role="status">
@@ -37,6 +37,18 @@
       <p id="sprint-message" role="status"></p>
       <p id="sprint-split" role="status"></p>
     </section>
+    <section id="ship-hud" aria-label="Navigasjon" hidden>
+      <div class="ship-instruments">
+        <span id="ship-bearing" aria-hidden="true">↑</span>
+        <div><strong id="ship-destination"></strong><div id="ship-distance"></div></div>
+        <span id="ship-cargo-badge" aria-hidden="true"></span>
+      </div>
+      <p id="ship-message" role="status"></p>
+      <div class="ship-actions">
+        <p id="ship-score" role="status">Poeng: 0</p>
+        <button id="ship-auto-throttle" type="button" aria-pressed="true">Automatisk gass <span aria-hidden="true">på</span></button>
+      </div>
+    </section>
     <p id="local-players" role="status" hidden></p>
     <p id="status" role="status">Laster kjøreparken …</p>
     <div class="touch" aria-label="Kjørekontroller">
@@ -45,9 +57,9 @@
       <button data-key="arrowdown" aria-label="Brems">▼</button>
       <button data-key="arrowup" aria-label="Gass">▲</button>
     </div>
-    <dialog id="parent">
+    <dialog id="parent" aria-labelledby="parent-title">
       <form method="dialog">
-        <header><h2>Foreldreinnstillinger</h2><button value="close" autofocus>Lukk</button></header>
+        <header><h2 id="parent-title">Foreldreinnstillinger</h2><button value="close" autofocus>Lukk</button></header>
         <div class="presets park-setting"><button type="button" id="slow">Sakte</button><button type="button" id="toddler">Småbarn</button><button type="button" id="normal">Normal</button></div>
         <label class="park-setting">Maksfart <output id="speed-value"></output><input id="speed" type="range" min="2" max="36"></label>
         <label class="park-setting"><input id="automatic" type="checkbox"> Automatisk gass</label>
@@ -62,16 +74,18 @@
           </div>
         </fieldset>
         <label><input id="keyboard-only" type="checkbox"> Kun tastatur og berøring i denne fanen</label>
-        <label><input id="sound" type="checkbox"> Spill lyd</label>
+        <label id="sound-setting"><input id="sound" type="checkbox"> Spill lyd</label>
         <label class="park-setting"><input id="recovery" type="checkbox"> Hjelp etter velt</label>
         <label>Rattets dødsone <output id="dead-value"></output><input id="dead" type="range" min="0" max="30"></label>
         <div class="presets"><button type="button" id="center">Sentrer ratt</button><button type="button" id="pedals">Kalibrer pedaler</button></div>
         <p id="calibration" role="status"></p>
-        <p>Piltaster eller WASD. R setter bilen tilbake.</p>
+        <p id="driving-help">Piltaster eller WASD. R setter bilen tilbake.</p>
+        <label id="ship-throttle-setting" hidden><input id="ship-throttle-checkbox" type="checkbox" checked> Automatisk gass</label>
+        <p id="ship-help" hidden>Styr med ratt, piltaster eller WASD. Med automatisk gass trenger du bare å styre. Bremsen virker fortsatt. R setter skipet tilbake.</p>
         <a id="park-season" class="park-setting" href="./racing.html" hidden>Bytt til sommerparken</a>
         <button type="button" id="reset">Sett bilen tilbake</button>
       </form>
     </dialog>
-    <script type="module" src="/app/racing/main.ts"></script>
+    <script type="module" src="/app/racing/entry.ts"></script>
   </body>
 </html>

@@ -7,7 +7,7 @@ import { advanceGrass, automaticNextTool, balesEarned, GRASS, tractorStageProgre
 import type { MultiplayerBridge, TractorSnapshot } from "./multiplayer";
 
 type Keys = { left: boolean; right: boolean; up: boolean; down: boolean };
-type Props = { steering: number; keys: Keys; pedalForward: number; pedalReverse: number; autoDrive: boolean; audioEnabled: boolean; audioActive: boolean; multiplayer?: MultiplayerBridge | null };
+type Props = { steering: number; keys: Keys; pedalForward: number; pedalReverse: number; autoDrive: boolean; paused?: boolean; audioEnabled: boolean; audioActive: boolean; multiplayer?: MultiplayerBridge | null };
 const COLS = 192, ROWS = 144, CELL = .375;
 const TOOL_COPY: Record<TractorTool, { label: string; icon: string; instruction: string }> = {
   mower: { label: "Slå", icon: "✂️", instruction: "Slå det høye graset" },
@@ -15,14 +15,14 @@ const TOOL_COPY: Record<TractorTool, { label: string; icon: string; instruction:
   baler: { label: "Press", icon: "🟡", instruction: "Press grasstrengene til rundballer" },
 };
 
-export function TractorGame3D({ steering, keys, pedalForward, pedalReverse, autoDrive, audioEnabled, audioActive, multiplayer = null }: Props) {
+export function TractorGame3D({ steering, keys, pedalForward, pedalReverse, autoDrive, paused = false, audioEnabled, audioActive, multiplayer = null }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null), resetRef = useRef<() => void>(() => {}), selectToolRef = useRef<(tool: TractorTool, announce?: boolean) => void>(() => {});
-  const inputRef = useRef({ steering, keys, pedalForward, pedalReverse, autoDrive });
+  const inputRef = useRef({ steering, keys, pedalForward, pedalReverse, autoDrive, paused });
   const runningRef = useRef(true), audioRef = useRef<MachineAudio | null>(null), audioStateRef = useRef({ enabled: audioEnabled, active: audioActive });
   const multiplayerRef = useRef(multiplayer);
   const [activeTool, setActiveTool] = useState<TractorTool>("mower"), [progress, setProgress] = useState(0), [message, setMessage] = useState(TOOL_COPY.mower.instruction), [baleCount, setBaleCount] = useState(0);
 
-  useEffect(() => { inputRef.current = { steering, keys, pedalForward, pedalReverse, autoDrive }; }, [steering, keys, pedalForward, pedalReverse, autoDrive]);
+  useEffect(() => { inputRef.current = { steering, keys, pedalForward, pedalReverse, autoDrive, paused }; }, [steering, keys, pedalForward, pedalReverse, autoDrive, paused]);
   useEffect(() => { multiplayerRef.current = multiplayer; }, [multiplayer]);
   useEffect(() => { audioStateRef.current = { enabled: audioEnabled, active: audioActive }; audioRef.current?.setState(audioEnabled, audioActive); }, [audioEnabled, audioActive]);
 
@@ -109,7 +109,7 @@ export function TractorGame3D({ steering, keys, pedalForward, pedalReverse, auto
 
       scene.onBeforeRenderObservable.add(() => {
         const now = performance.now(), dt = Math.min((now - lastTime) / 1000,.04); lastTime = now; const input = inputRef.current; wheel.rotation.z = -input.steering * 1.7;
-        if (!runningRef.current) { audio.setMotion(0); audio.setWork(null); audio.tick(dt); return; }
+        if (input.paused || !runningRef.current) { audio.setMotion(0); audio.setWork(null); audio.tick(dt); return; }
         const network=multiplayerRef.current;
         if(!network)networkChanges.clear();
         Object.entries(peerTractors).forEach(([id,root])=>root.setEnabled(Boolean(network&&(network.role==="guest"||network.remoteInputs.current[id]))));

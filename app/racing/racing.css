@@ -28,6 +28,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid #236e8b; outline-
 @media (pointer: coarse) { .touch { display: flex; } }
 dialog { width: min(415px, calc(100vw - 32px)); max-height: 92dvh; color: inherit; background: #fffbed; border: none; border-radius: 22px; padding: 22px; box-shadow: 0 12px 45px #20343745; }
 dialog::backdrop { background: #20343775; }
+dialog:modal { overscroll-behavior: contain; }
+dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
 dialog header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 dialog h2 { font-size: 1.15rem; margin: 0; }
 dialog form { display: grid; gap: 12px; }

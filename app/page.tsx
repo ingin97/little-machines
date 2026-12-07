@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { combinedPedals, firstGamepad, steeringDeadZone } from "./driveInput";
 import { TractorGame3D } from "./TractorGame3D";
 import { ConstructionGame3D } from "./ConstructionGame3D";
@@ -19,6 +19,17 @@ export default function Home() {
   const [menuOpen, setMenuOpen] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [pageVisible, setPageVisible] = useState(true);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsDialog = useRef<HTMLDialogElement>(null);
+  const openSettings = useCallback(() => {
+    const dialog = settingsDialog.current;
+    if (!dialog || dialog.open) return;
+    setKeys({ left: false, right: false, up: false, down: false });
+    setTouchSteering({ left: false, right: false });
+    stopSpeech();
+    dialog.showModal();
+    setSettingsOpen(true);
+  }, []);
 
   useEffect(() => {
     const restorePreferences = window.setTimeout(() => {
@@ -62,12 +73,22 @@ export default function Home() {
         down: key === "arrowdown" || key === "s" ? pressed : current.down,
       }));
     };
-    const down = (event: KeyboardEvent) => update(event, true);
-    const up = (event: KeyboardEvent) => update(event, false);
+    const down = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || settingsDialog.current?.open || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key === "Escape" && !event.repeat) {
+        event.preventDefault();
+        openSettings();
+        return;
+      }
+      update(event, true);
+    };
+    const up = (event: KeyboardEvent) => {
+      if (!settingsDialog.current?.open) update(event, false);
+    };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); };
-  }, []);
+  }, [openSettings]);
 
   const keyboardSteering = Number(keys.right) - Number(keys.left);
   const buttonSteering = Number(touchSteering.right) - Number(touchSteering.left);
@@ -98,7 +119,7 @@ export default function Home() {
   };
   const currentVehicle = vehicleConfig(mode);
   const constructionVehicles = VEHICLES.filter((vehicle) => vehicle.scene === "construction");
-  const audioActive = pageVisible && !menuOpen;
+  const audioActive = pageVisible && !menuOpen && !settingsOpen;
   const setTouchDirection = (direction: "left" | "right", pressed: boolean) => {
     setTouchSteering((current) => current[direction] === pressed ? current : { ...current, [direction]: pressed });
   };
@@ -115,8 +136,8 @@ export default function Home() {
 
   return <main className="fullscreenGame">
     {mode === "tractor"
-      ? <TractorGame3D steering={steering} keys={keys} pedalForward={pedalForward} pedalReverse={pedalReverse} autoDrive={autoDrive} audioEnabled={soundEnabled} audioActive={audioActive} />
-      : <ConstructionGame3D mode={mode} steering={steering} keys={keys} pedalForward={pedalForward} pedalReverse={pedalReverse} autoDrive={autoDrive} audioEnabled={soundEnabled} audioActive={audioActive} />}
+      ? <TractorGame3D steering={steering} keys={keys} pedalForward={pedalForward} pedalReverse={pedalReverse} autoDrive={autoDrive} paused={settingsOpen} audioEnabled={soundEnabled} audioActive={audioActive} />
+      : <ConstructionGame3D mode={mode} steering={steering} keys={keys} pedalForward={pedalForward} pedalReverse={pedalReverse} autoDrive={autoDrive} paused={settingsOpen} audioEnabled={soundEnabled} audioActive={audioActive} />}
     <div className="touchSteering" role="group" aria-label="Styring på mobil">
       <button type="button" className={touchSteering.left ? "pressed" : ""} aria-label="Styr til venstre" {...touchButtonProps("left")}><span aria-hidden="true">←</span></button>
       <button type="button" className={touchSteering.right ? "pressed" : ""} aria-label="Styr til høyre" {...touchButtonProps("right")}><span aria-hidden="true">→</span></button>
@@ -130,8 +151,20 @@ export default function Home() {
     <div className="adultControls">
       <span className={wheel ? "wheelOnline" : ""}>{wheel ? "Ratt tilkoblet" : "WASD aktiv"}</span>
       <button onClick={() => setAutoDrive((value) => !value)} aria-label="Bytt kjøremåte">{autoDrive ? "Automatisk kjøring" : "Voksenstyrt kjøring"}</button>
+      <button type="button" className="machineSettingsButton" onClick={openSettings} aria-label="Foreldreinnstillinger" aria-keyshortcuts="Escape" title="Foreldreinnstillinger (Esc)">⚙</button>
     </div>
     <button onClick={toggleSound} className="soundButton" aria-label={soundEnabled ? "Slå av lyd" : "Slå på lyd"} aria-pressed={!soundEnabled}><span aria-hidden="true">{soundEnabled ? "🔊" : "🔇"}</span> {soundEnabled ? "Lyd på" : "Lyd av"}</button>
+    <dialog ref={settingsDialog} className="machineSettings" aria-labelledby="machine-settings-title" onClose={() => setSettingsOpen(false)}>
+      <form method="dialog">
+        <header>
+          <h2 id="machine-settings-title">Foreldreinnstillinger</h2>
+          <button value="close">Lukk</button>
+        </header>
+        <label><input type="checkbox" checked={autoDrive} onChange={(event) => setAutoDrive(event.currentTarget.checked)} /> Automatisk kjøring</label>
+        <label><input type="checkbox" checked={soundEnabled} onChange={toggleSound} /> Spill lyd</label>
+        <p>Styr med ratt, piltaster eller WASD.</p>
+      </form>
+    </dialog>
     {menuOpen && <div className="vehicleMenu" role="dialog" aria-modal="true" aria-labelledby="vehicle-menu-title">
       <div className="vehicleMenuPanel">
         <p className="menuEyebrow">BYGGEPLASSEN</p>
@@ -145,9 +178,10 @@ export default function Home() {
             <span className="vehiclePicture" aria-hidden="true">🏗️</span><strong>Byggeplass</strong><small>Grav, last og kjør dumper</small>
           </button>
         </div>
-        <nav className="drivingModes" aria-label="Bilkjøring">
+        <nav className="drivingModes" aria-label="Flere spillmoduser">
           <a href="./racing.html">Kjøreparken</a>
           <a href="./racing.html?mode=sprint">Tidkjøring</a>
+          <a href="./racing.html?mode=ship">Containerskip</a>
         </nav>
         <p className="menuHelp">Bruk ratt, piltaster eller knappene på skjermen for å styre</p>
       </div>

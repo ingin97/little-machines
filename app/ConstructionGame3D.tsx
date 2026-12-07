@@ -8,7 +8,7 @@ import { advanceMission, type ConstructionMode } from "./missionRules";
 import type { MultiplayerBridge, WorldSnapshot } from "./multiplayer";
 
 type Keys = { left: boolean; right: boolean; up: boolean; down: boolean };
-type Props = { mode: ConstructionMode; steering: number; keys: Keys; pedalForward: number; pedalReverse: number; autoDrive: boolean; audioEnabled: boolean; audioActive: boolean; multiplayer?: MultiplayerBridge | null };
+type Props = { mode: ConstructionMode; steering: number; keys: Keys; pedalForward: number; pedalReverse: number; autoDrive: boolean; paused?: boolean; audioEnabled: boolean; audioActive: boolean; multiplayer?: MultiplayerBridge | null };
 type WorkState = "seeking" | "working" | "ready";
 type TargetKind = "pit" | "pile" | "tip";
 type Rig = {
@@ -42,10 +42,10 @@ const MISSION_LABELS: Record<ConstructionMode, string> = {
 };
 const sourceKind = (id: ConstructionMode): TargetKind => id === "excavator" ? "pit" : "pile";
 
-export function ConstructionGame3D({ mode, steering, keys, pedalForward, pedalReverse, autoDrive, audioEnabled, audioActive, multiplayer = null }: Props) {
+export function ConstructionGame3D({ mode, steering, keys, pedalForward, pedalReverse, autoDrive, paused = false, audioEnabled, audioActive, multiplayer = null }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const resetRef = useRef<() => void>(() => {});
-  const inputRef = useRef({ mode, steering, keys, pedalForward, pedalReverse, autoDrive });
+  const inputRef = useRef({ mode, steering, keys, pedalForward, pedalReverse, autoDrive, paused });
   const audioRef = useRef<MachineAudio | null>(null);
   const audioStateRef = useRef({ enabled: audioEnabled, active: audioActive });
   const multiplayerRef = useRef(multiplayer);
@@ -54,7 +54,7 @@ export function ConstructionGame3D({ mode, steering, keys, pedalForward, pedalRe
   const displayMode:ConstructionMode=multiplayer?.role==="guest"&&multiplayer.playerId==="p3"?"wheel-loader":mode;
   const config = vehicleConfig(displayMode);
 
-  useEffect(() => { inputRef.current = { mode, steering, keys, pedalForward, pedalReverse, autoDrive }; }, [mode, steering, keys, pedalForward, pedalReverse, autoDrive]);
+  useEffect(() => { inputRef.current = { mode, steering, keys, pedalForward, pedalReverse, autoDrive, paused }; }, [mode, steering, keys, pedalForward, pedalReverse, autoDrive, paused]);
   useEffect(() => { multiplayerRef.current = multiplayer; }, [multiplayer]);
   useEffect(() => {
     audioStateRef.current = { enabled: audioEnabled, active: audioActive };
@@ -154,6 +154,7 @@ export function ConstructionGame3D({ mode, steering, keys, pedalForward, pedalRe
       let lastTime=performance.now(),lastNetworkSend=0,networkSequence=0,lastGuestProgress=-1;
       scene.onBeforeRenderObservable.add(()=>{
         const now=performance.now(),dt=Math.min((now-lastTime)/1000,.04);lastTime=now;const input=inputRef.current;
+        if (input.paused) { audio.setMotion(0); audio.setWork(null); audio.tick(dt); return; }
         if(input.mode!==activeMode){audio.dispose();activeMode=input.mode;audio=new MachineAudio(activeMode);audioRef.current=audio;audio.setState(audioStateRef.current.enabled,audioStateRef.current.active);camera.parent=rigs[activeMode].root;setProgress(missionProgress[activeMode]);setMessage(missionProgress[activeMode]>=3?"Fri lek – kjør hvor du vil":prompt(activeMode,rigs[activeMode].loaded));}
         const network=multiplayerRef.current;
         if(network?.role==="guest"){

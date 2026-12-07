@@ -15,9 +15,8 @@ import { createVehicle, sprintHandling, sprintTopSpeed, stepTime } from "./vehic
 import { createWorld, spawn } from "./world";
 import { createSprintCourse } from "./sprintCourse";
 import { createSprint } from "./sprint";
-import "./racing.css";
 
-async function start() {
+export async function start() {
   const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
   const params = new URLSearchParams(location.search);
   const racing = params.get("mode") === "sprint";
@@ -229,8 +228,3 @@ async function start() {
   });
   window.addEventListener("resize", resize);
 }
-
-void start().catch((error: unknown) => {
-  console.error(error);
-  document.querySelector("#status")!.textContent = "Kunne ikke starte 3D-spillet. Prøv å laste siden på nytt.";
-});

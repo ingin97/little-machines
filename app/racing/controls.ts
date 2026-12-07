@@ -63,7 +63,13 @@ export function createControls(reset: () => void, sprint = false) {
   window.addEventListener("blur", clearInput);
   document.addEventListener("visibilitychange", clearInput);
   window.addEventListener("keydown", (event) => {
-    if (dialog.open || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === "Escape" && !dialog.open && !event.repeat) {
+      event.preventDefault();
+      openSettings();
+      return;
+    }
+    if (dialog.open) return;
     const key = event.key.toLowerCase();
     if (key === "r" && !event.repeat) reset();
     if (!keyGroups.includes(key)) return;
@@ -112,11 +118,12 @@ export function createControls(reset: () => void, sprint = false) {
     };
   }
 
-  document.querySelector<HTMLButtonElement>("#settings")!.onclick = () => {
+  function openSettings() {
     clearInput();
     reflect();
     dialog.showModal();
-  };
+  }
+  document.querySelector<HTMLButtonElement>("#settings")!.onclick = openSettings;
   document.querySelector<HTMLButtonElement>("#reset")!.onclick = () => { reset(); dialog.close(); };
   dialog.onclose = () => {
     capture = undefined;

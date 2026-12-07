@@ -1,0 +1,103 @@
+body[data-mode="ship"] .park-setting,
+body[data-mode="ship"] .garage,
+body[data-mode="ship"] #sound-setting {
+  display: none;
+}
+
+body[data-mode="ship"] .hud {
+  flex-wrap: wrap;
+  inset: 12px 12px auto;
+}
+
+body[data-mode="ship"] .hud h1 {
+  background: #143a4d;
+  color: #fffbed;
+}
+
+body[data-mode="ship"] .mode-actions a,
+body[data-mode="ship"] #settings {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+}
+
+#ship-hud {
+  position: absolute;
+  top: 92px;
+  left: 12px;
+  width: min(280px, calc(100% - 24px));
+  padding: 12px 15px;
+  border-radius: 16px;
+  background: #143a4d;
+  color: #fffbed;
+  box-shadow: 0 3px 0 #20343735;
+  pointer-events: none;
+}
+
+.ship-instruments {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#ship-bearing {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  background: #f6ca72;
+  color: #173747;
+  font-size: 1.55rem;
+}
+
+#ship-destination { font-size: 1.16rem; }
+#ship-distance, #ship-score { color: #c6e5ee; font-size: .82rem; }
+#ship-hud p { margin: 8px 0 0; }
+
+@media (max-width: 500px) {
+  body[data-mode="ship"] .hud { justify-content: space-between; }
+  body[data-mode="ship"] .mode-actions { order: 1; flex-basis: 100%; justify-content: flex-start; }
+  #ship-hud { top: 118px; }
+}
+
+@media (max-height: 450px) and (min-width: 501px) {
+  #ship-hud { top: 68px; }
+}
+
+.ship-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+#ship-hud .ship-actions p { flex: 1; margin: 0; }
+
+#ship-auto-throttle {
+  min-block-size: 44px;
+  padding-inline: .65em;
+  background: #e5eef1;
+  color: #143a4d;
+  font-size: .82rem;
+  box-shadow: none;
+}
+
+#ship-auto-throttle[aria-pressed="true"] { background: #f6ca72; }
+#ship-auto-throttle:focus-visible { outline-color: #fffbed; }
+
+#ship-cargo-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  margin-inline-start: auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  color: #173747;
+  font-size: 1.35rem;
+}
