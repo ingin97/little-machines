@@ -17,10 +17,19 @@ export function createTiltSteering() {
 
   if (!orientation || !window.matchMedia("(any-pointer: coarse)").matches) return () => 0;
   setting.hidden = false;
+  const steeringButtons = document.querySelectorAll<HTMLButtonElement>(
+    '.touch [data-key="arrowleft"], .touch [data-key="arrowright"]',
+  );
+
+  function setEnabled(active: boolean) {
+    enabled = active;
+    for (const button of steeringButtons) button.hidden = active;
+  }
 
   function readOrientation(event: DeviceOrientationEvent) {
     if (event.beta == null || event.gamma == null || document.hidden) return;
     window.clearTimeout(sensorTimeout);
+    if (!enabled) setEnabled(true);
     const nextAngle = screenAngle();
     if (nextAngle !== angle) {
       angle = nextAngle;
@@ -40,7 +49,7 @@ export function createTiltSteering() {
   function disable(message = "") {
     window.removeEventListener("deviceorientation", readOrientation);
     window.clearTimeout(sensorTimeout);
-    enabled = false;
+    setEnabled(false);
     center = undefined;
     steer = 0;
     checkbox.checked = false;
@@ -58,7 +67,6 @@ export function createTiltSteering() {
         disable("Nettleseren ga ikke tilgang til bevegelsessensoren.");
         return;
       }
-      enabled = true;
       status.textContent = "Hold mobilen i stillingen du vil seile rett fram med.";
       window.addEventListener("deviceorientation", readOrientation);
       sensorTimeout = window.setTimeout(() => disable("Fant ingen bevegelsessensor. Du kan styre med knappene."), 3000);
