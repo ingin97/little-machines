@@ -87,3 +87,34 @@
     top: 266px;
   }
 }
+
+.fullscreenGame .gameShell canvas {
+  height: 100dvh;
+  touch-action: none;
+}
+
+.machineFullscreen {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff8df;
+  color: #19332b;
+  font-size: 1.4rem;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.fullscreenGame .resetButton { right: 66px; }
+body[data-game-fullscreen] .fullscreenGame :is(.gameHud, .resetButton, .vehicleMenuButton, .soundButton, .adultControls, .constructionTools, .tractorTools) {
+  display: none;
+}
+body[data-game-fullscreen] .machineFullscreen { background: #fff8dfb8; }

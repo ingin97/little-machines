@@ -15,12 +15,17 @@ test("har fire maskinmoduser med norske navn", async () => {
   assert.match(modes, /scene: "construction"/);
 });
 
-test("viser to norske hovedmoduser og lagrer maskinvalget lokalt", async () => {
+test("viser en felles norsk modusmeny og lagrer maskinvalget lokalt", async () => {
   const page = await read("app/page.tsx");
-  assert.match(page, /Velg en modus/);
-  assert.match(page, /Hva har du lyst til å leke med\?/);
-  assert.match(page, />Traktor</);
-  assert.match(page, />Byggeplass</);
+  const modes = await read("app/gameModes.ts");
+  const vehicles = await read("app/vehicleModes.ts");
+  const racing = await read("app/racing/entry.ts");
+  assert.match(page, /createModeMenu/);
+  assert.match(racing, /createModeMenu/);
+  assert.match(modes, /Velg spillmodus/);
+  assert.match(modes, /VEHICLES\.map/);
+  for (const name of ["Traktor", "Gravemaskin", "Dumper", "Hjullaster"]) assert.ok(vehicles.includes(name));
+  for (const name of ["Sommerparken", "Juleparken", "Engsprint", "Bergsprint", "Containerskip"]) assert.ok(modes.includes(name));
   assert.match(page, /constructionTools/);
   assert.match(page, /little-machine-vehicle/);
   assert.match(page, /Automatisk kjøring/);
