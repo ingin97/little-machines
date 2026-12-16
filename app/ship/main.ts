@@ -29,6 +29,44 @@ function smooth(fraction: number) {
   return t * t * (3 - 2 * t);
 }
 
+function setupFullscreen() {
+  const button = document.querySelector<HTMLButtonElement>("#ship-fullscreen")!;
+  const icon = button.querySelector("span")!;
+  const active = () => document.body.hasAttribute("data-ship-fullscreen");
+  const setMode = (enabled: boolean) => {
+    document.body.toggleAttribute("data-ship-fullscreen", enabled);
+    const label = enabled ? "Avslutt fullskjerm" : "Fullskjerm";
+    button.setAttribute("aria-label", label);
+    button.title = label;
+    icon.textContent = enabled ? "×" : "⛶";
+  };
+
+  async function toggle() {
+    if (active()) {
+      if (document.fullscreenElement === document.documentElement) {
+        await document.exitFullscreen();
+      }
+      setMode(false);
+    } else {
+      setMode(true);
+      if (document.fullscreenEnabled) await document.documentElement.requestFullscreen();
+    }
+  }
+
+  // Keep the clear view when the browser refuses native fullscreen.
+  const toggleView = () => void toggle().catch(() => {});
+  button.hidden = false;
+  button.onclick = toggleView;
+  document.addEventListener("fullscreenchange", () => {
+    if (!document.fullscreenElement) setMode(false);
+  });
+  window.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !active()) return;
+    event.preventDefault();
+    if (!event.repeat) toggleView();
+  }, { capture: true });
+}
+
 export function start() {
   const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
   document.body.dataset.mode = "ship";
@@ -109,6 +147,7 @@ export function start() {
   }
   const controls = createControls(reset);
   reset();
+  setupFullscreen();
   for (const port of ports) for (const crane of port.cranes) crane.move(pickupX, 9.6);
   const resize = () => {
     engine.resize();
