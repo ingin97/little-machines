@@ -1,3 +1,5 @@
+import { bindCanvasTouch } from "../canvasTouch";
+import { createTiltSteering } from "../tiltSteering";
 import { createControllerHandoff } from "./handoff.ts";
 import { isCarLook, type CarLook } from "./looks";
 import { availableGamepads, clamp, combinedPedals, firstGamepad } from "../driveInput";
@@ -36,6 +38,8 @@ function loadSettings(): DrivingSettings {
 export function createControls(reset: () => void, sprint = false) {
   const settings = loadSettings();
   const dialog = document.querySelector<HTMLDialogElement>("#parent")!;
+  const menu = document.querySelector<HTMLDialogElement>("#mode-menu")!;
+  const paused = () => dialog.open || menu.open || document.hidden;
   const status = document.querySelector("#status")!;
   const help = document.querySelector("#calibration")!;
   const pedalButton = document.querySelector<HTMLButtonElement>("#pedals")!;
@@ -45,6 +49,22 @@ export function createControls(reset: () => void, sprint = false) {
   const handoff = createControllerHandoff();
   const keyboardOnly = document.querySelector<HTMLInputElement>("#keyboard-only")!;
   keyboardOnly.checked = new URLSearchParams(location.search).get("input") === "keyboard";
+  const buttons = document.querySelectorAll<HTMLButtonElement>(".touch [data-key]");
+  const tiltHelp = document.querySelector<HTMLElement>("#tilt-pedals")!;
+  const tilt = createTiltSteering(document.querySelector("#tilt-setting")!, (active) => {
+    touch.clear();
+    for (const button of buttons) button.hidden = active;
+    tiltHelp.hidden = !active;
+    if (!active) canvasTouch.clear();
+  });
+  let autoThrottle = false;
+  let canvasPedal: "forward" | "brake" | undefined;
+  const canvasTouch = bindCanvasTouch(document.querySelector("#game")!,
+    (fraction) => tilt.active() && !paused()
+      ? autoThrottle || (sprint && fraction < .5) ? "brake" : "forward"
+      : undefined,
+    (pedal) => { canvasPedal = pedal; },
+  );
   let pad: Gamepad | undefined;
   let activeDevice: string | undefined;
   let lastStatus = "";
@@ -58,12 +78,14 @@ export function createControls(reset: () => void, sprint = false) {
   function clearInput() {
     keys.clear();
     touch.clear();
+    canvasTouch.clear();
   }
 
+  document.querySelector("#mode-menu-button")!.addEventListener("click", clearInput);
   window.addEventListener("blur", clearInput);
   document.addEventListener("visibilitychange", clearInput);
   window.addEventListener("keydown", (event) => {
-    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.defaultPrevented || menu.open || event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === "Escape" && !dialog.open && !event.repeat) {
       event.preventDefault();
       openSettings();
@@ -77,7 +99,7 @@ export function createControls(reset: () => void, sprint = false) {
     keys.add(key);
   });
   window.addEventListener("keyup", (event) => keys.delete(event.key.toLowerCase()));
-  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-key]")) {
+  for (const button of buttons) {
     button.addEventListener("pointerdown", (event) => {
       button.setPointerCapture(event.pointerId);
       touch.set(event.pointerId, button.dataset.key!);
@@ -190,7 +212,12 @@ export function createControls(reset: () => void, sprint = false) {
     cancelCalibration();
   });
 
-  function read(tiltSteer = 0): DriveInput {
+  function read(automatic: boolean): DriveInput {
+    autoThrottle = automatic;
+    const instructions = sprint ? "Hold høyre side av banen for å gi gass, venstre side for å bremse."
+      : automatic ? "Hold på spillflaten for å bremse." : "Hold på spillflaten for å gi gass.";
+    if (tiltHelp.textContent !== instructions) tiltHelp.textContent = instructions;
+    const tiltSteer = tilt.read();
     const pads = Array.from(availableGamepads()).filter((device) => device?.connected);
     // Prefer a wheel over a standard-mapped controller when both are connected.
     pad = firstGamepad(Array.from(pads).filter((device) => device?.mapping !== "standard")) ?? firstGamepad(pads);
@@ -198,7 +225,7 @@ export function createControls(reset: () => void, sprint = false) {
     if (activeDevice && device !== activeDevice) cancelCalibration();
     activeDevice = device;
     const retry = sprint && !keyboardOnly.checked && Boolean(pad?.buttons[9]?.pressed);
-    if (retry && !retryHeld && !dialog.open && !document.hidden) reset();
+    if (retry && !retryHeld && !paused()) reset();
     retryHeld = retry;
 
     const touchKeys = [...touch.values()];
@@ -224,9 +251,9 @@ export function createControls(reset: () => void, sprint = false) {
       pedals.accelerator = pad.buttons[7]?.value ?? 0;
       pedals.brake = pad.buttons[6]?.value ?? 0;
     }
-    const keyboardThrottle = Number(pressed("arrowup") || pressed("w"));
-    const keyboardBrake = Number(pressed("arrowdown") || pressed("s"));
-    const keyboardActive = Boolean(keys.size || touchKeys.length || tiltSteer);
+    const keyboardThrottle = Number(pressed("arrowup") || pressed("w") || canvasPedal === "forward");
+    const keyboardBrake = Number(pressed("arrowdown") || pressed("s") || canvasPedal === "brake");
+    const keyboardActive = Boolean(keys.size || touchKeys.length || tiltSteer || canvasPedal);
     const neutral = Math.abs(steer) < .13 && pedals.accelerator < .12 && pedals.brake < .12;
     const source = keyboardOnly.checked ? "keyboard" : handoff(device, neutral, keyboardActive);
     const parking = source === "park";
@@ -246,5 +273,5 @@ export function createControls(reset: () => void, sprint = false) {
     };
   }
 
-  return { settings, read, paused: () => dialog.open || document.hidden };
+  return { settings, read, paused };
 }

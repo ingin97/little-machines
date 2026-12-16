@@ -4,46 +4,9 @@ body[data-mode="ship"] #sound-setting {
   display: none;
 }
 
-body[data-mode="ship"] .hud {
-  display: grid;
-  grid-template-areas:
-    "title modes settings fullscreen"
-    "mission mission mission mission";
-  grid-template-columns: auto 1fr auto auto;
-  inset: 12px 12px auto;
-}
-
 body[data-mode="ship"] .hud h1 {
-  grid-area: title;
-  justify-self: start;
   background: #143a4d;
   color: #fffbed;
-}
-
-body[data-mode="ship"] .mode-actions { grid-area: modes; }
-body[data-mode="ship"] #settings { grid-area: settings; }
-#ship-fullscreen { grid-area: fullscreen; }
-
-body[data-mode="ship"] .mode-actions a,
-body[data-mode="ship"] #settings,
-#ship-fullscreen {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 44px;
-  min-inline-size: 44px;
-}
-
-#ship-fullscreen {
-  justify-content: center;
-  padding: 0;
-  font-size: 1.4rem;
-}
-
-body[data-mode="ship"] button,
-body[data-mode="ship"] .mode-actions a {
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
 }
 
 body[data-mode="ship"] .touch {
@@ -122,14 +85,13 @@ body[data-mode="ship"] .touch button {
   font-size: 1.35rem;
 }
 
-#ship-tilt-status:not(:empty) {
+#tilt-status:not(:empty) {
   margin-top: 4px;
 }
 
 @media (pointer: coarse), (max-width: 550px) {
   body[data-mode="ship"] .hud { gap: 5px; }
   body[data-mode="ship"] .hud h1 { font-size: 18px; padding-inline: .55em; }
-  body[data-mode="ship"] .mode-actions a { padding-inline: .6em; }
   body[data-mode="ship"] #settings { justify-content: center; padding: 0; }
   #ship-hud {
     width: min(240px, 100%);
@@ -146,37 +108,4 @@ body[data-mode="ship"] .touch button {
 
 @media (max-width: 350px) {
   body[data-mode="ship"] .hud h1 { font-size: 16px; padding-inline: .45em; }
-}
-
-@media (max-width: 425px) {
-  body[data-mode="ship"] .hud {
-    grid-template-areas:
-      "title title settings fullscreen"
-      "modes modes modes modes"
-      "mission mission mission mission";
-  }
-  body[data-mode="ship"] .mode-actions { margin-left: 0; justify-content: flex-start; }
-}
-
-body[data-ship-fullscreen] .hud {
-  display: flex;
-  justify-content: flex-end;
-  top: max(12px, env(safe-area-inset-top));
-  right: max(12px, env(safe-area-inset-right));
-}
-
-body[data-ship-fullscreen] .hud > :not(#ship-fullscreen),
-body[data-ship-fullscreen] #status {
-  display: none;
-}
-
-body[data-ship-fullscreen] .touch {
-  bottom: max(12px, env(safe-area-inset-bottom));
-  left: max(20px, env(safe-area-inset-left));
-  right: max(20px, env(safe-area-inset-right));
-}
-
-body[data-ship-fullscreen] .touch button,
-body[data-ship-fullscreen] #ship-fullscreen {
-  background: #fffbedb8;
 }

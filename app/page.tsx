@@ -5,21 +5,40 @@ import { combinedPedals, firstGamepad, steeringDeadZone } from "./driveInput";
 import { TractorGame3D } from "./TractorGame3D";
 import { ConstructionGame3D } from "./ConstructionGame3D";
 import { isVehicleMode, VEHICLES, vehicleConfig, type VehicleMode } from "./vehicleModes";
+import { setupFullscreen } from "./gameFullscreen";
+import { createModeMenu } from "./gameModes";
+import { createTiltSteering } from "./tiltSteering";
+import { bindCanvasTouch } from "./canvasTouch";
 import { playUiSound, speakNorwegian, stopSpeech, unlockAudio } from "./gameAudio";
 
 type Keys = { left: boolean; right: boolean; up: boolean; down: boolean };
+const requestedMode = () => new URLSearchParams(location.search).get("mode");
+const initialVehicle = () => {
+  const requested = requestedMode();
+  const saved = localStorage.getItem("little-machine-vehicle");
+  return isVehicleMode(requested) ? requested : isVehicleMode(saved) ? saved : "tractor";
+};
+
 type WheelState = { id: string; steering: number; pedal: number } | null;
 
 export default function Home() {
   const [wheel, setWheel] = useState<WheelState>(null);
   const [keys, setKeys] = useState<Keys>({ left: false, right: false, up: false, down: false });
   const [touchSteering, setTouchSteering] = useState({ left: false, right: false });
-  const [autoDrive, setAutoDrive] = useState(true);
-  const [mode, setMode] = useState<VehicleMode>("tractor");
-  const [menuOpen, setMenuOpen] = useState(true);
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [autoDrive, setAutoDrive] = useState(() => localStorage.getItem("little-tractor-mode") !== "manual");
+  const [mode, setMode] = useState(initialVehicle);
+  const [menuOpen, setMenuOpen] = useState(() => !isVehicleMode(requestedMode()));
+  const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem("little-machine-sound") !== "off");
   const [pageVisible, setPageVisible] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [tiltActive, setTiltActive] = useState(false);
+  const [tiltSteer, setTiltSteer] = useState(0);
+  const [touchForward, setTouchForward] = useState(false);
+  const tiltSetting = useRef<HTMLDivElement>(null);
+  const fullscreen = useRef<HTMLButtonElement>(null);
+  const menuDialog = useRef<HTMLDialogElement>(null);
+  const highlightMode = useRef<(current: string) => void>(null);
+  const game = useRef<HTMLElement>(null);
   const settingsDialog = useRef<HTMLDialogElement>(null);
   const openSettings = useCallback(() => {
     const dialog = settingsDialog.current;
@@ -31,15 +50,22 @@ export default function Home() {
     setSettingsOpen(true);
   }, []);
 
+  useEffect(() => setupFullscreen(fullscreen.current!), []);
+
   useEffect(() => {
-    const restorePreferences = window.setTimeout(() => {
-      if (localStorage.getItem("little-tractor-mode") === "manual") setAutoDrive(false);
-      const savedVehicle = localStorage.getItem("little-machine-vehicle");
-      if (isVehicleMode(savedVehicle)) setMode(savedVehicle);
-      if (localStorage.getItem("little-machine-sound") === "off") setSoundEnabled(false);
-    }, 0);
-    return () => window.clearTimeout(restorePreferences);
+    const tilt = createTiltSteering(tiltSetting.current!, (active) => {
+      setTouchSteering({ left: false, right: false });
+      setTiltActive(active);
+    }, setTiltSteer);
+    return tilt.dispose;
   }, []);
+
+  useEffect(() => {
+    if (!tiltActive || autoDrive || settingsOpen || menuOpen) return;
+    const canvas = game.current!.querySelector("canvas")!;
+    const touch = bindCanvasTouch(canvas, () => "forward", (pedal) => setTouchForward(pedal === "forward"));
+    return touch.dispose;
+  }, [tiltActive, autoDrive, settingsOpen, menuOpen, mode]);
 
   useEffect(() => {
     const updateVisibility = () => setPageVisible(document.visibilityState === "visible");
@@ -74,7 +100,7 @@ export default function Home() {
       }));
     };
     const down = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || settingsDialog.current?.open || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.defaultPrevented || menuDialog.current?.open || settingsDialog.current?.open || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.key === "Escape" && !event.repeat) {
         event.preventDefault();
         openSettings();
@@ -94,18 +120,37 @@ export default function Home() {
   const buttonSteering = Number(touchSteering.right) - Number(touchSteering.left);
   const steering = useMemo(() => {
     const raw = buttonSteering || wheel?.steering || keyboardSteering;
-    return steeringDeadZone(raw);
-  }, [wheel?.steering, keyboardSteering, buttonSteering]);
+    return steeringDeadZone(raw) || tiltSteer;
+  }, [wheel?.steering, keyboardSteering, buttonSteering, tiltSteer]);
   const { accelerator: pedalForward, brake: pedalReverse } = combinedPedals(wheel?.pedal ?? 0);
 
-  const chooseVehicle = (vehicle: VehicleMode) => {
+  const chooseVehicle = useCallback((vehicle: VehicleMode) => {
     unlockAudio();
     playUiSound("select", soundEnabled);
     const chosen = vehicleConfig(vehicle);
     speakNorwegian(`${chosen.name}. ${chosen.description}.`, soundEnabled);
+    const url = new URL(location.href);
+    url.searchParams.set("mode", vehicle);
+    history.replaceState(history.state, "", url);
     setMode(vehicle);
     localStorage.setItem("little-machine-vehicle", vehicle);
     setMenuOpen(false);
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    highlightMode.current = createModeMenu(menuDialog.current!, chooseVehicle);
+  }, [chooseVehicle]);
+  useEffect(() => {
+    const dialog = menuDialog.current!;
+    highlightMode.current?.(mode);
+    if (menuOpen && !dialog.open) dialog.showModal();
+  }, [chooseVehicle, menuOpen, mode]);
+
+  const openMenu = () => {
+    stopSpeech();
+    setKeys({ left: false, right: false, up: false, down: false });
+    setTouchSteering({ left: false, right: false });
+    setMenuOpen(true);
   };
   const toggleSound = () => {
     unlockAudio();
@@ -134,15 +179,19 @@ export default function Home() {
     onLostPointerCapture: () => setTouchDirection(direction, false),
   });
 
-  return <main className="fullscreenGame">
+  const drivingKeys = touchForward ? { ...keys, up: true } : keys;
+  const paused = settingsOpen || menuOpen;
+
+  return <main className="fullscreenGame" ref={game}>
     {mode === "tractor"
-      ? <TractorGame3D steering={steering} keys={keys} pedalForward={pedalForward} pedalReverse={pedalReverse} autoDrive={autoDrive} paused={settingsOpen} audioEnabled={soundEnabled} audioActive={audioActive} />
-      : <ConstructionGame3D mode={mode} steering={steering} keys={keys} pedalForward={pedalForward} pedalReverse={pedalReverse} autoDrive={autoDrive} paused={settingsOpen} audioEnabled={soundEnabled} audioActive={audioActive} />}
-    <div className="touchSteering" role="group" aria-label="Styring på mobil">
+      ? <TractorGame3D steering={steering} keys={drivingKeys} pedalForward={pedalForward} pedalReverse={pedalReverse} autoDrive={autoDrive} paused={paused} audioEnabled={soundEnabled} audioActive={audioActive} />
+      : <ConstructionGame3D mode={mode} steering={steering} keys={drivingKeys} pedalForward={pedalForward} pedalReverse={pedalReverse} autoDrive={autoDrive} paused={paused} audioEnabled={soundEnabled} audioActive={audioActive} />}
+    {!tiltActive && <div className="touchSteering" role="group" aria-label="Styring på mobil">
       <button type="button" className={touchSteering.left ? "pressed" : ""} aria-label="Styr til venstre" {...touchButtonProps("left")}><span aria-hidden="true">←</span></button>
       <button type="button" className={touchSteering.right ? "pressed" : ""} aria-label="Styr til høyre" {...touchButtonProps("right")}><span aria-hidden="true">→</span></button>
-    </div>
-    <button className="vehicleMenuButton" onClick={() => { stopSpeech(); setMenuOpen(true); }} aria-label={`Valgt maskin: ${currentVehicle.name}. Trykk for å bytte.`}><span aria-hidden="true">{currentVehicle.icon}</span> {currentVehicle.name}</button>
+    </div>}
+    <button type="button" className="vehicleMenuButton" onClick={openMenu} aria-haspopup="dialog" aria-label={`Spillmodus. Valgt maskin: ${currentVehicle.name}`}><span aria-hidden="true">{currentVehicle.icon}</span> Spillmodus</button>
+    <button type="button" className="machineFullscreen" ref={fullscreen} aria-label="Fullskjerm" title="Fullskjerm"><span aria-hidden="true">⛶</span></button>
     {mode !== "tractor" && <div className="constructionTools" aria-label="Bytt byggeplassmaskin">
       {constructionVehicles.map((vehicle) => <button key={vehicle.id} className={vehicle.id === mode ? "active" : ""} onClick={() => chooseVehicle(vehicle.id)} aria-label={`Bytt til ${vehicle.name.toLowerCase()}`} aria-pressed={vehicle.id === mode} style={{ "--vehicle-color": vehicle.color } as React.CSSProperties}>
         <span aria-hidden="true">{vehicle.icon}</span><strong>{vehicle.name}</strong>
@@ -162,29 +211,14 @@ export default function Home() {
         </header>
         <label><input type="checkbox" checked={autoDrive} onChange={(event) => setAutoDrive(event.currentTarget.checked)} /> Automatisk kjøring</label>
         <label><input type="checkbox" checked={soundEnabled} onChange={toggleSound} /> Spill lyd</label>
+        <div ref={tiltSetting} hidden>
+          <label><input type="checkbox" aria-describedby="machine-tilt-status" /> Styr ved å vippe mobilen</label>
+          <p id="machine-tilt-status" role="status"></p>
+          {tiltActive && !autoDrive && <p>Hold på spillflaten for å kjøre framover.</p>}
+        </div>
         <p>Styr med ratt, piltaster eller WASD.</p>
       </form>
     </dialog>
-    {menuOpen && <div className="vehicleMenu" role="dialog" aria-modal="true" aria-labelledby="vehicle-menu-title">
-      <div className="vehicleMenuPanel">
-        <p className="menuEyebrow">BYGGEPLASSEN</p>
-        <h1 id="vehicle-menu-title">Velg en modus</h1>
-        <p className="menuLead">Hva har du lyst til å leke med?</p>
-        <div className="vehicleGrid modeGrid">
-          <button className={mode === "tractor" ? "vehicleCard selected" : "vehicleCard"} onClick={() => chooseVehicle("tractor")} style={{ "--vehicle-color": vehicleConfig("tractor").color } as React.CSSProperties} aria-label="Velg traktormodus">
-            <span className="vehiclePicture" aria-hidden="true">🚜</span><strong>Traktor</strong><small>Klipp, rak og press gresset</small>
-          </button>
-          <button className={mode !== "tractor" ? "vehicleCard selected" : "vehicleCard"} onClick={() => chooseVehicle(mode === "tractor" ? "excavator" : mode)} style={{ "--vehicle-color": vehicleConfig("excavator").color } as React.CSSProperties} aria-label="Velg byggeplassmodus">
-            <span className="vehiclePicture" aria-hidden="true">🏗️</span><strong>Byggeplass</strong><small>Grav, last og kjør dumper</small>
-          </button>
-        </div>
-        <nav className="drivingModes" aria-label="Flere spillmoduser">
-          <a href="./racing.html">Kjøreparken</a>
-          <a href="./racing.html?mode=sprint">Tidkjøring</a>
-          <a href="./racing.html?mode=ship">Containerskip</a>
-        </nav>
-        <p className="menuHelp">Bruk ratt, piltaster eller knappene på skjermen for å styre</p>
-      </div>
-    </div>}
+    <dialog ref={menuDialog} onClose={() => setMenuOpen(false)} />
   </main>;
 }

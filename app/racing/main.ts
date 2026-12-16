@@ -71,8 +71,6 @@ export async function start() {
     document.querySelector<HTMLElement>("#sprint-hud")!.hidden = false;
     document.querySelector<HTMLButtonElement>("#sprint-retry")!.hidden = false;
     document.querySelector<HTMLButtonElement>("#sprint-retry")!.onclick = sprint!.reset;
-    document.querySelector<HTMLAnchorElement>("#sprint-mode")!.hidden = true;
-    const parkLink = document.querySelector<HTMLAnchorElement>("#park-mode")!;
     for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-track]")) {
       const trackParams = new URLSearchParams(params);
       if (link.dataset.track === "ridge") trackParams.set("track", "ridge");
@@ -80,14 +78,7 @@ export async function start() {
       link.href = `?${trackParams}`;
       if ((link.dataset.track === "ridge") === ridge) link.setAttribute("aria-current", "page");
     }
-    params.delete("mode");
-    params.delete("track");
-    parkLink.href = params.size ? `?${params}` : "./racing.html";
-    parkLink.hidden = false;
   } else {
-    const sprintParams = new URLSearchParams(params);
-    sprintParams.set("mode", "sprint");
-    document.querySelector<HTMLAnchorElement>("#sprint-mode")!.href = `?${sprintParams}`;
     const seasonLink = document.querySelector<HTMLAnchorElement>("#park-season")!;
     const seasonParams = new URLSearchParams(params);
     if (christmas) seasonParams.set("season", "summer");
@@ -164,7 +155,7 @@ export async function start() {
     }
     const rawFrameTime = engine.getDeltaTime();
     const dt = Math.min(rawFrameTime / 1000, .075);
-    const input = controls.read();
+    const input = controls.read(!racing && controls.settings.automatic);
     const active = !controls.paused();
     impact = 0;
     let scored = false;

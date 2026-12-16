@@ -6,8 +6,10 @@
 * { box-sizing: border-box; }
 body { margin: 0; overflow: hidden; }
 canvas { display: block; width: 100vw; height: 100dvh; touch-action: none; }
-.hud { position: absolute; inset: 20px 20px auto; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
-h1 { margin: 0; font-size: clamp(20px, 4vw, 32px); letter-spacing: -.05em; }
+.hud { position: absolute; inset: 20px 20px auto; display: grid; align-items: center; gap: 8px; pointer-events: none;
+  grid-template-areas: "title modes settings fullscreen" "mission mission mission mission";
+  grid-template-columns: auto 1fr auto auto; }
+h1 { grid-area: title; justify-self: start; margin: 0; font-size: clamp(20px, 4vw, 32px); letter-spacing: -.05em; }
 button, h1, #status, #local-players {
   border: 0;
   border-radius: 15px;
@@ -19,7 +21,7 @@ button, h1, #status, #local-players {
 button { font: inherit; cursor: pointer; pointer-events: auto; }
 button:hover { background: #ffdf84; }
 button:focus-visible, input:focus-visible { outline: 3px solid #236e8b; outline-offset: 3px; }
-#settings { font-size: 22px; }
+#settings { grid-area: settings; width: 44px; height: 44px; padding: 0; font-size: 22px; }
 #status { position: absolute; bottom: 18px; left: 20px; margin: 0; font-size: .85rem; pointer-events: none; }
 #local-players { position: absolute; bottom: 18px; right: 20px; margin: 0; font-size: .85rem; pointer-events: none; }
 .touch { display: none; position: absolute; inset: auto 20px 60px; gap: 8px; }
@@ -51,22 +53,11 @@ dialog p { font-size: .85rem; margin: 0; }
 [data-car="rocket"] { --paint: #8464e3; }
 
 [hidden] { display: none !important; }
-.hud { gap: 8px; }
-.mode-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
-.mode-actions a {
-  pointer-events: auto;
-  border-radius: 15px;
-  background: #fffbed;
-  color: inherit;
-  padding: .55em .85em;
-  box-shadow: 0 3px 0 #20343735;
-}
-.mode-actions a:hover { background: #ffdf84; }
-.mode-actions a:focus-visible { outline: 3px solid #236e8b; outline-offset: 3px; }
+.mode-actions { grid-area: modes; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
 .mode-actions kbd { font-size: .8em; }
 body[data-mode="sprint"] .park-setting { display: none; }
 
-#sprint-hud { position: absolute; inset: 100px auto auto 20px; pointer-events: none; }
+#sprint-hud { grid-area: mission; justify-self: start; pointer-events: none; }
 .sprint-times {
   display: flex;
   justify-content: space-between;
@@ -128,7 +119,6 @@ body[data-mode="sprint"] .park-setting { display: none; }
   .hud { inset: 10px 10px auto; font-size: .8rem; }
   .mode-actions { gap: 5px; }
   .mode-actions kbd { display: none; }
-  #sprint-hud { top: 62px; left: 10px; }
   body[data-mode="sprint"] .touch { display: flex; }
 }
 
@@ -171,16 +161,14 @@ body[data-mode="christmas"] .hud h1 {
   box-shadow: 0 3px 0 #452642;
   text-wrap: balance;
 }
-body[data-mode="christmas"] .mode-actions a,
 body[data-mode="christmas"] #settings {
   color: #192e40;
   background: #fff7e9;
 }
-body[data-mode="christmas"] .mode-actions a:hover,
 body[data-mode="christmas"] #settings:hover { background: #ffdf96; }
 #gift-hunt {
-  position: absolute;
-  inset: 105px auto auto 20px;
+  grid-area: mission;
+  justify-self: start;
   max-width: min(240px, calc(100% - 40px));
   padding: 11px 15px;
   border: 1px solid #ecd699;
@@ -199,11 +187,53 @@ body[data-mode="christmas"] #settings:hover { background: #ffdf96; }
 @media (max-width: 550px) {
   body[data-mode="christmas"] .hud h1 { font-size: clamp(17px, 4vw, 22px); }
   #gift-hunt {
-    top: 70px;
-    left: 10px;
     max-width: min(205px, calc(100% - 20px));
     padding: 7px 10px;
     font-size: .85rem;
   }
   #gift-hint { font-size: .75rem; }
+}
+
+#game-fullscreen {
+  grid-area: fullscreen;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1.4rem;
+}
+
+.touch button, #game-fullscreen, #mode-menu-button {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#mode-menu-button { min-height: 44px; }
+@media (max-width: 520px) {
+  .hud {
+    grid-template-areas: "title title settings fullscreen" "modes modes modes modes" "mission mission mission mission";
+  }
+  .mode-actions { margin-left: 0; justify-content: flex-start; }
+}
+
+body[data-game-fullscreen] .hud {
+  display: flex;
+  justify-content: flex-end;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+}
+body[data-game-fullscreen] .hud > :not(#game-fullscreen),
+body[data-game-fullscreen] :is(#status, #local-players, #gift-hunt, #sprint-hud) {
+  display: none;
+}
+body[data-game-fullscreen] .touch {
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: max(20px, env(safe-area-inset-left));
+  right: max(20px, env(safe-area-inset-right));
+}
+body[data-game-fullscreen] .touch button,
+body[data-game-fullscreen] #game-fullscreen {
+  background: #fffbedb8;
 }
