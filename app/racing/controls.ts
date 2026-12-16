@@ -190,7 +190,7 @@ export function createControls(reset: () => void, sprint = false) {
     cancelCalibration();
   });
 
-  function read(): DriveInput {
+  function read(tiltSteer = 0): DriveInput {
     const pads = Array.from(availableGamepads()).filter((device) => device?.connected);
     // Prefer a wheel over a standard-mapped controller when both are connected.
     pad = firstGamepad(Array.from(pads).filter((device) => device?.mapping !== "standard")) ?? firstGamepad(pads);
@@ -226,7 +226,7 @@ export function createControls(reset: () => void, sprint = false) {
     }
     const keyboardThrottle = Number(pressed("arrowup") || pressed("w"));
     const keyboardBrake = Number(pressed("arrowdown") || pressed("s"));
-    const keyboardActive = Boolean(keys.size || touchKeys.length);
+    const keyboardActive = Boolean(keys.size || touchKeys.length || tiltSteer);
     const neutral = Math.abs(steer) < .13 && pedals.accelerator < .12 && pedals.brake < .12;
     const source = keyboardOnly.checked ? "keyboard" : handoff(device, neutral, keyboardActive);
     const parking = source === "park";
@@ -239,7 +239,7 @@ export function createControls(reset: () => void, sprint = false) {
       lastStatus = label;
     }
     return {
-      steer: parking ? 0 : keyboardSteer || (usePad ? steer : 0),
+      steer: parking ? 0 : keyboardSteer || (usePad ? steer : 0) || tiltSteer,
       accelerator: parking ? 0 : Math.max(keyboardThrottle, usePad ? pedals.accelerator : 0),
       brake: parking ? 0 : Math.max(keyboardBrake, usePad ? pedals.brake : 0),
       parking,

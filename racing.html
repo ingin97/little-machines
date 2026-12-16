@@ -16,6 +16,18 @@
         <button id="sprint-retry" type="button" title="R eller Start på håndkontroll" hidden>Prøv igjen <kbd>R</kbd></button>
       </nav>
       <button id="settings" type="button" aria-label="Foreldreinnstillinger" aria-keyshortcuts="Escape" title="Foreldreinnstillinger (Esc)">⚙</button>
+      <section id="ship-hud" aria-label="Navigasjon" hidden>
+        <div class="ship-instruments">
+          <span id="ship-bearing" aria-hidden="true">↑</span>
+          <div><strong id="ship-destination"></strong><div id="ship-distance"></div></div>
+          <span id="ship-cargo-badge" aria-hidden="true"></span>
+        </div>
+        <p id="ship-message" role="status"></p>
+        <div class="ship-actions">
+          <p id="ship-score" role="status">Poeng: 0</p>
+          <button id="ship-auto-throttle" type="button" aria-pressed="true">Automatisk gass <span aria-hidden="true">på</span></button>
+        </div>
+      </section>
     </header>
     <section id="gift-hunt" aria-label="Julegavejakt" hidden>
       <div role="status">
@@ -36,18 +48,6 @@
       </nav>
       <p id="sprint-message" role="status"></p>
       <p id="sprint-split" role="status"></p>
-    </section>
-    <section id="ship-hud" aria-label="Navigasjon" hidden>
-      <div class="ship-instruments">
-        <span id="ship-bearing" aria-hidden="true">↑</span>
-        <div><strong id="ship-destination"></strong><div id="ship-distance"></div></div>
-        <span id="ship-cargo-badge" aria-hidden="true"></span>
-      </div>
-      <p id="ship-message" role="status"></p>
-      <div class="ship-actions">
-        <p id="ship-score" role="status">Poeng: 0</p>
-        <button id="ship-auto-throttle" type="button" aria-pressed="true">Automatisk gass <span aria-hidden="true">på</span></button>
-      </div>
     </section>
     <p id="local-players" role="status" hidden></p>
     <p id="status" role="status">Laster kjøreparken …</p>
@@ -81,6 +81,10 @@
         <p id="calibration" role="status"></p>
         <p id="driving-help">Piltaster eller WASD. R setter bilen tilbake.</p>
         <label id="ship-throttle-setting" hidden><input id="ship-throttle-checkbox" type="checkbox" checked> Automatisk gass</label>
+        <div id="ship-tilt-setting" hidden>
+          <label><input id="ship-tilt-checkbox" type="checkbox" aria-describedby="ship-tilt-status"> Styr ved å vippe mobilen</label>
+          <p id="ship-tilt-status" role="status"></p>
+        </div>
         <p id="ship-help" hidden>Styr med ratt, piltaster eller WASD. Med automatisk gass trenger du bare å styre. Bremsen virker fortsatt. R setter skipet tilbake.</p>
         <a id="park-season" class="park-setting" href="./racing.html" hidden>Bytt til sommerparken</a>
         <button type="button" id="reset">Sett bilen tilbake</button>
