@@ -7,6 +7,7 @@ import { clamp } from "../driveInput";
 import { createControls } from "../racing/controls";
 import { matchingCrates, nextIsland } from "./islands";
 import { createScenery } from "./scenery";
+import { createTiltSteering } from "./tilt";
 import "./ship.css";
 
 const deckHeight = 2.97;
@@ -50,6 +51,7 @@ export function start() {
   const autoThrottleButton = document.querySelector<HTMLButtonElement>("#ship-auto-throttle")!;
   const autoThrottleLabel = autoThrottleButton.querySelector("span")!;
   const autoThrottleCheckbox = document.querySelector<HTMLInputElement>("#ship-throttle-checkbox")!;
+  const tiltSteering = createTiltSteering();
   let autoThrottle = true;
   function setAutoThrottle(enabled: boolean) {
     autoThrottle = enabled;
@@ -66,7 +68,7 @@ export function start() {
   const scene = new Scene(engine);
   const light = new HemisphericLight("ocean daylight", new Vector3(-.45, 1, -.3), scene);
   light.intensity = 1.22;
-  const camera = new UniversalCamera("ship chase", new Vector3(0, 17, -25), scene);
+  const camera = new UniversalCamera("ship chase", new Vector3(0, 23, -25), scene);
   camera.minZ = .5;
   camera.maxZ = 600;
   const { ship, cargo, ports, container, wake } = createScenery(scene);
@@ -78,7 +80,6 @@ export function start() {
   let time = 0;
   let docking: { port: Harbor; elapsed: number; origin: Vector3; heading: number } | undefined;
   const cameraAim = new Vector3();
-  let cameraHeading = 0;
 
   function distanceTo(port: Harbor) {
     const { position } = ship;
@@ -104,8 +105,7 @@ export function start() {
     previousPort = undefined;
     speed = 0;
     ship.position.set(0, 0, 0);
-    cameraHeading = bearingTo(target);
-    ship.rotation.set(0, cameraHeading, 0);
+    ship.rotation.set(0, bearingTo(target), 0);
   }
   const controls = createControls(reset);
   reset();
@@ -185,7 +185,7 @@ export function start() {
 
   engine.runRenderLoop(() => {
     const dt = Math.min(engine.getDeltaTime() / 1000, .05);
-    const input = controls.read();
+    const input = controls.read(tiltSteering());
     const position = ship.position;
     if (!controls.paused()) {
       time += dt;
@@ -233,11 +233,10 @@ export function start() {
     }
     const harbor = docking?.port ?? target;
     const heading = ship.rotation.y;
-    cameraHeading += angleDifference(heading, cameraHeading) * (1 - Math.exp(-3 * dt));
-    const backX = Math.sin(cameraHeading);
-    const backZ = Math.cos(cameraHeading);
-    camera.position.set(position.x - backX * 25 - backZ * 9, 17, position.z - backZ * 25 + backX * 9);
-    cameraAim.set(position.x + backX * 8 + backZ * 2, 2, position.z + backZ * 8 - backX * 2);
+    const forwardX = Math.sin(heading);
+    const forwardZ = Math.cos(heading);
+    camera.position.set(position.x - forwardX * 25, 23, position.z - forwardZ * 25);
+    cameraAim.set(position.x + forwardX * 8, 2, position.z + forwardZ * 8);
     camera.setTarget(cameraAim);
     for (const { trail, side, i } of wake) {
       trail.setEnabled(speed > 1);

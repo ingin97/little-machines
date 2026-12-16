@@ -5,14 +5,23 @@ body[data-mode="ship"] #sound-setting {
 }
 
 body[data-mode="ship"] .hud {
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-areas:
+    "title modes settings"
+    "mission mission mission";
+  grid-template-columns: auto 1fr auto;
   inset: 12px 12px auto;
 }
 
 body[data-mode="ship"] .hud h1 {
+  grid-area: title;
+  justify-self: start;
   background: #143a4d;
   color: #fffbed;
 }
+
+body[data-mode="ship"] .mode-actions { grid-area: modes; }
+body[data-mode="ship"] #settings { grid-area: settings; }
 
 body[data-mode="ship"] .mode-actions a,
 body[data-mode="ship"] #settings {
@@ -22,11 +31,24 @@ body[data-mode="ship"] #settings {
   min-inline-size: 44px;
 }
 
+body[data-mode="ship"] button,
+body[data-mode="ship"] .mode-actions a {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+body[data-mode="ship"] .touch {
+  pointer-events: none;
+}
+
+body[data-mode="ship"] .touch button {
+  -webkit-tap-highlight-color: transparent;
+}
+
 #ship-hud {
-  position: absolute;
-  top: 92px;
-  left: 12px;
-  width: min(280px, calc(100% - 24px));
+  grid-area: mission;
+  width: min(280px, 100%);
   padding: 12px 15px;
   border-radius: 16px;
   background: #143a4d;
@@ -56,16 +78,6 @@ body[data-mode="ship"] #settings {
 #ship-destination { font-size: 1.16rem; }
 #ship-distance, #ship-score { color: #c6e5ee; font-size: .82rem; }
 #ship-hud p { margin: 8px 0 0; }
-
-@media (max-width: 500px) {
-  body[data-mode="ship"] .hud { justify-content: space-between; }
-  body[data-mode="ship"] .mode-actions { order: 1; flex-basis: 100%; justify-content: flex-start; }
-  #ship-hud { top: 118px; }
-}
-
-@media (max-height: 450px) and (min-width: 501px) {
-  #ship-hud { top: 68px; }
-}
 
 .ship-actions {
   display: flex;
@@ -100,4 +112,40 @@ body[data-mode="ship"] #settings {
   border-radius: 6px;
   color: #173747;
   font-size: 1.35rem;
+}
+
+#ship-tilt-status:not(:empty) {
+  margin-top: 4px;
+}
+
+@media (pointer: coarse), (max-width: 550px) {
+  body[data-mode="ship"] .hud { gap: 5px; }
+  body[data-mode="ship"] .hud h1 { font-size: 18px; padding-inline: .55em; }
+  body[data-mode="ship"] .mode-actions a { padding-inline: .6em; }
+  body[data-mode="ship"] #settings { justify-content: center; padding: 0; }
+  #ship-hud {
+    width: min(240px, 100%);
+    padding: 7px 9px;
+    border-radius: 12px;
+  }
+  .ship-instruments { gap: 7px; }
+  #ship-bearing, #ship-cargo-badge { width: 26px; height: 26px; font-size: 1.15rem; }
+  #ship-destination { font-size: .95rem; }
+  #ship-message { font-size: .78rem; }
+  #ship-hud p, .ship-actions { margin-top: 4px; }
+  .ship-actions { gap: 4px; }
+}
+
+@media (max-width: 350px) {
+  body[data-mode="ship"] .hud h1 { font-size: 16px; padding-inline: .45em; }
+}
+
+@media (max-width: 380px) {
+  body[data-mode="ship"] .hud {
+    grid-template-areas:
+      "title title settings"
+      "modes modes modes"
+      "mission mission mission";
+  }
+  body[data-mode="ship"] .mode-actions { margin-left: 0; justify-content: flex-start; }
 }
